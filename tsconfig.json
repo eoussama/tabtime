@@ -1,0 +1,7 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    // Tests run the TypeScript sources directly on Node.js, which only strips erasable syntax.
+    "erasableSyntaxOnly": true
+  }
+}

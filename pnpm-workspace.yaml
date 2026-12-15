@@ -1,0 +1,20 @@
+minimumReleaseAgeExcludePrune: true
+# pnpm 12 rejects releases newer than minimumReleaseAge (1 day by default).
+# These were published right before the project was set up and are pruned automatically once old enough.
+minimumReleaseAgeExclude:
+  - svelte-check@4.8.1
+  - tw-animate-css@1.5.0
+  - "@lucide/svelte@1.92.0"
+
+trustPolicy: no-downgrade
+shellEmulator: true
+
+# Transitive dev dependencies pinned to vulnerable ranges with no patched release:
+# - katex (GHSA-238p-pmpm-9mq7): pinned to ^0.16.0 by micromark-extension-math, via @eoussama/dx.
+overrides:
+  katex@>=0.11.0 <0.18.2: ^0.18.2
+
+# Dependencies allowed to run install scripts.
+allowBuilds:
+  esbuild: true
+  spawn-sync: true
