@@ -1,0 +1,12 @@
+@import "../../lib/styles/theme.css";
+
+@layer base {
+  html,
+  body {
+    @apply h-[580px] w-[420px] overflow-hidden;
+  }
+
+  #app {
+    @apply h-full;
+  }
+}

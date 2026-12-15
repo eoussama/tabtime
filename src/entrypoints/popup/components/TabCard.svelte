@@ -1,0 +1,65 @@
+<script lang="ts">
+  import type { TTabView } from "@/lib/types/view.type";
+
+  import { fmt, i18n } from "@/lib/state/settings.svelte";
+  import { cn } from "@/lib/utils";
+
+  import Favicon from "./Favicon.svelte";
+
+
+
+  type TProps = {
+    tab: TTabView;
+    current: boolean;
+    rank: number;
+    count: number;
+    now: number;
+  };
+
+  const { tab, current, rank, count, now }: TProps = $props();
+
+  const t = $derived(i18n.t);
+  const position = $derived(t.rank(rank, count));
+
+  // An estimated open time is the latest the tab can have been opened, since it was already open then.
+  const opened = $derived(tab.estimated ? t.openedBefore(fmt.moment(tab.openedAt, now)) : t.opened(fmt.moment(tab.openedAt, now)));
+
+  const visited = $derived.by(() => {
+    if (tab.visits === 0) {
+      return t.notVisited;
+    }
+
+    return tab.lastVisitedAt ? t.visitedLast(tab.visits, fmt.moment(tab.lastVisitedAt, now)) : t.visited(tab.visits);
+  });
+</script>
+
+<!-- Every line has a fixed height, so the list below never moves while hovering through it. -->
+<section
+  class={cn("mx-4 mt-3 flex-none rounded-xl border p-3.5", current ? "border-hero-border bg-hero" : "bg-hero-neutral")}
+  aria-label={current ? t.currentTab : t.hoveredTab}
+>
+  <div class="flex h-5 items-center gap-2">
+    <Favicon src={tab.favicon} label={tab.host ?? tab.title} />
+    <span class="min-w-0 flex-1 truncate font-medium rtl:text-right" dir="auto">{tab.title || t.newTab}</span>
+    {#if current}
+      <span class="flex-none rounded-md bg-brand-soft px-1.5 text-xs leading-5 font-medium text-brand-text">{t.currentTab}</span>
+    {/if}
+  </div>
+
+  <div class="mt-3 flex items-end justify-between gap-4">
+    <div class="min-w-0">
+      <p class="truncate text-xs text-muted-foreground">{tab.estimated ? t.openForAtLeast : t.openFor}</p>
+      <p class="text-2xl leading-8 font-semibold tracking-tight tabular-nums">{fmt.duration(now - tab.openedAt)}</p>
+    </div>
+
+    <div class="flex flex-none flex-col items-end pb-0.5 leading-tight">
+      <span class="text-sm font-medium">{position.rank}</span>
+      <span class="text-xs text-muted-foreground">{position.among}</span>
+    </div>
+  </div>
+
+  <div class="mt-2 border-t border-foreground/10 pt-2 text-xs text-muted-foreground">
+    <p class="h-4 truncate leading-4">{opened}</p>
+    <p class="mt-1 h-4 truncate leading-4">{visited}</p>
+  </div>
+</section>

@@ -1,0 +1,133 @@
+<script lang="ts">
+  import type { TLanguageSetting } from "@/lib/i18n/locales";
+  import type { TThemeSetting } from "@/lib/state/settings.svelte";
+
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+  import HeartIcon from "@lucide/svelte/icons/heart";
+  import MonitorIcon from "@lucide/svelte/icons/monitor";
+  import MoonIcon from "@lucide/svelte/icons/moon";
+  import SunIcon from "@lucide/svelte/icons/sun";
+  import { browser } from "wxt/browser";
+
+  import * as Select from "@/lib/components/ui/select";
+  import * as ToggleGroup from "@/lib/components/ui/toggle-group";
+  import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
+  import { i18n, settings } from "@/lib/state/settings.svelte";
+
+  import Logo from "./Logo.svelte";
+
+
+
+  const REPOSITORY = "https://github.com/eoussama/tabtime";
+  const DONATE = "https://to.ouss.es/tip";
+  const AUTHOR = "eoussama";
+
+  const version = browser.runtime.getManifest().version;
+  const t = $derived(i18n.t);
+
+  const themes = $derived([
+    { value: "light", label: t.themeLight, icon: SunIcon },
+    { value: "dark", label: t.themeDark, icon: MoonIcon },
+    { value: "system", label: t.themeSystem, icon: MonitorIcon },
+  ] as const);
+
+  const languages = $derived([
+    { value: "system", label: t.languageSystem(LANGUAGE_NAMES[settings.systemLocale]) },
+    ...LOCALES.map(locale => ({ value: locale, label: LANGUAGE_NAMES[locale] })),
+  ]);
+
+  const links = $derived([
+    { label: t.linkSource, href: REPOSITORY },
+    { label: t.linkIssue, href: `${REPOSITORY}/issues/new/choose` },
+    { label: t.linkPrivacy, href: `${REPOSITORY}/blob/main/PRIVACY.md` },
+    { label: t.linkLicense, href: `${REPOSITORY}/blob/main/LICENSE` },
+  ]);
+
+  function onTheme(value: string): void {
+    // A toggle group allows deselecting; keep the current theme when that happens.
+    if (value) {
+      settings.setTheme(value as TThemeSetting);
+    }
+  }
+</script>
+
+<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain ps-4 pe-2 pt-3 pb-4 [scrollbar-gutter:stable]">
+  <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="appearance-title">
+    <h2 id="appearance-title" class="mb-3 text-sm font-medium">{t.appearance}</h2>
+
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-muted-foreground">{t.theme}</span>
+      <ToggleGroup.Root type="single" variant="outline" size="sm" value={settings.theme} onValueChange={onTheme} aria-label={t.theme}>
+        {#each themes as theme (theme.value)}
+          <ToggleGroup.Item value={theme.value} class="gap-1.5 px-2.5">
+            <theme.icon />
+            {theme.label}
+          </ToggleGroup.Item>
+        {/each}
+      </ToggleGroup.Root>
+    </div>
+
+    <div class="mt-3 flex items-center justify-between gap-3">
+      <span class="text-muted-foreground">{t.language}</span>
+      <Select.Root type="single" value={settings.language} onValueChange={value => settings.setLanguage(value as TLanguageSetting)}>
+        <Select.Trigger class="w-48" aria-label={t.language}>
+          <span class="truncate">{languages.find(language => language.value === settings.language)?.label}</span>
+        </Select.Trigger>
+        <Select.Content align="end">
+          {#each languages as language (language.value)}
+            <Select.Item value={language.value} label={language.label} />
+          {/each}
+        </Select.Content>
+      </Select.Root>
+    </div>
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">
+    <h2 id="about-title" class="sr-only">{t.about}</h2>
+
+    <div class="flex items-center gap-3">
+      <Logo size={40} />
+      <div class="min-w-0">
+        <p class="font-semibold">Tab Time</p>
+        <p class="text-xs text-muted-foreground">{t.version(version)}</p>
+      </div>
+    </div>
+
+    <p class="mt-3 text-muted-foreground">{t.description}</p>
+
+    <ul class="mt-3 flex flex-wrap gap-1.5">
+      <li>
+        <a
+          href={DONATE}
+          target="_blank"
+          rel="noreferrer"
+          class="flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand-soft px-2.5 py-1.5 text-sm font-medium text-brand-text hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <HeartIcon class="size-3.5 flex-none" />
+          <span>{t.linkDonate}</span>
+        </a>
+      </li>
+      {#each links as link (link.href)}
+        <li>
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noreferrer"
+            class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <span>{link.label}</span>
+            <ExternalLinkIcon class="size-3.5 flex-none text-muted-foreground rtl:-scale-x-100" />
+          </a>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="mt-3 text-xs text-muted-foreground">
+      {t.madeBy("")}<a href="https://github.com/{AUTHOR}" target="_blank" rel="noreferrer" class="font-medium text-foreground hover:underline">{AUTHOR}</a>
+    </p>
+
+    {#if i18n.locale !== "en"}
+      <p class="mt-2 text-xs text-muted-foreground">{t.translationsNote}</p>
+    {/if}
+  </section>
+</div>
