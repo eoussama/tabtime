@@ -82,6 +82,10 @@ test("switches language and theme, and remembers them", async ({ openPopup }) =>
   await popup.getByRole("radio", { name: "Dark" }).click();
   await expect(popup.locator("html")).toHaveClass(/dark/);
 
+  // Clicking the chosen theme again keeps it chosen, instead of leaving none.
+  await popup.getByRole("radio", { name: "Dark" }).click();
+  await expect(popup.getByRole("radio", { name: "Dark" })).toBeChecked();
+
   await popup.getByRole("combobox", { name: "Language" }).click();
   await popup.getByRole("option", { name: "Français" }).click();
   await expect(popup.locator("html")).toHaveAttribute("lang", "fr");

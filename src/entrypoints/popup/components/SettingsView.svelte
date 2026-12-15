@@ -60,7 +60,7 @@
 
     <div class="flex items-center justify-between gap-3">
       <span class="text-muted-foreground">{t.theme}</span>
-      <ToggleGroup.Root type="single" variant="outline" size="sm" value={settings.theme} onValueChange={onTheme} aria-label={t.theme}>
+      <ToggleGroup.Root type="single" variant="outline" size="sm" bind:value={() => settings.theme, onTheme} aria-label={t.theme}>
         {#each themes as theme (theme.value)}
           <ToggleGroup.Item value={theme.value} class="gap-1.5 px-2.5">
             <theme.icon />
