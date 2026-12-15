@@ -46,6 +46,16 @@ function run(name: string, task: () => Promise<void>): void {
 
 /**
  * @description
+ * Wait until every handler queued so far has run, so the stored state is consistent
+ *
+ * @returns A promise that resolves once the queue is idle
+ */
+export async function settled(): Promise<void> {
+  await enqueue(async () => undefined);
+}
+
+/**
+ * @description
  * Keep the parts of a browser tab needed for tracking.
  * Private tabs are never tracked.
  *

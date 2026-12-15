@@ -27,5 +27,6 @@ First release.
 
 - Built with WXT and Svelte 5, using `@eoussama/core`.
 - UI built from shadcn-svelte components, on Tailwind CSS 4 and Bits UI, with light and dark themes that follow the system.
-- Lint with `@eoussama/dx`, type check with `svelte-check`, and test with `node:test`.
-- CI type checks, lints, tests and packages the extension for every browser.
+- Lint with `@eoussama/dx` and type check with `svelte-check`.
+- Unit tests with Vitest and WXT's fake browser, at 100% coverage, and end-to-end tests with Playwright against the built extension.
+- CI type checks, lints, runs both test suites and packages the extension for every browser.

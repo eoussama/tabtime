@@ -1,15 +1,15 @@
-import type { TTabView } from "../src/lib/types/view.type.ts";
+import type { TTabView } from "../../src/lib/types/view.type.ts";
 
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 
-import { countSite, pruneSite } from "../src/lib/helpers/activity.helper.ts";
-import { addDays, getOldestDayKey, toDayKey } from "../src/lib/helpers/date.helper.ts";
-import { formatDuration, getAgeLevel } from "../src/lib/helpers/duration.helper.ts";
-import { buildHeatmap } from "../src/lib/helpers/heatmap.helper.ts";
-import { createQueue } from "../src/lib/helpers/queue.helper.ts";
-import { median, searchTabs } from "../src/lib/helpers/search.helper.ts";
-import { getDisplayUrl, getSiteHost, isShowableIcon, isStorableIcon } from "../src/lib/helpers/url.helper.ts";
+import { countSite, pruneSite } from "../../src/lib/helpers/activity.helper.ts";
+import { addDays, getOldestDayKey, toDayKey } from "../../src/lib/helpers/date.helper.ts";
+import { formatDuration, getAgeLevel } from "../../src/lib/helpers/duration.helper.ts";
+import { buildHeatmap } from "../../src/lib/helpers/heatmap.helper.ts";
+import { createQueue } from "../../src/lib/helpers/queue.helper.ts";
+import { median, searchTabs } from "../../src/lib/helpers/search.helper.ts";
+import { getDisplayUrl, getSiteHost, isShowableIcon, isStorableIcon } from "../../src/lib/helpers/url.helper.ts";
 
 
 

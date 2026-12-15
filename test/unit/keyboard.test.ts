@@ -1,9 +1,9 @@
-import type { TKeyEvent } from "../src/lib/helpers/keyboard.helper.ts";
+import type { TKeyEvent } from "../../src/lib/helpers/keyboard.helper.ts";
 
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 
-import { isSearchShortcut, isTypingTarget } from "../src/lib/helpers/keyboard.helper.ts";
+import { isSearchShortcut, isTypingTarget } from "../../src/lib/helpers/keyboard.helper.ts";
 
 
 

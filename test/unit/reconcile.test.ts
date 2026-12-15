@@ -1,10 +1,10 @@
-import type { TLiveTab, TOrphan, TTabRecord } from "../src/lib/types/tab.type.ts";
+import type { TLiveTab, TOrphan, TTabRecord } from "../../src/lib/types/tab.type.ts";
 
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 
-import { ORPHAN_TTL } from "../src/lib/constants/tracking.constant.ts";
-import { estimateRecord, isAdoptable, isBlankPage, reconcileTabs, takeOrphan, toOrphan } from "../src/lib/helpers/reconcile.helper.ts";
+import { ORPHAN_TTL } from "../../src/lib/constants/tracking.constant.ts";
+import { estimateRecord, isAdoptable, isBlankPage, reconcileTabs, takeOrphan, toOrphan } from "../../src/lib/helpers/reconcile.helper.ts";
 
 
 

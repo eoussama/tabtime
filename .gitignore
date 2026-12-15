@@ -10,6 +10,11 @@ node_modules/
 dist/
 stats.html
 
+# Test output
+coverage/
+playwright-report/
+test-results/
+
 # Logs
 *.log
 

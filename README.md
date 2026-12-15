@@ -103,7 +103,8 @@ pnpm dev:edge       # Open Edge with the extension loaded and hot reload
 | `pnpm zip` / `zip:edge` / `zip:firefox` / `zip:all` | Package the extension for store submission                  |
 | `pnpm typecheck`                               | Type check the TypeScript and Svelte sources                     |
 | `pnpm lint` / `pnpm fix`                       | Lint the codebase with [`@eoussama/dx`](https://github.com/eoussama/dx), or fix it |
-| `pnpm test`                                    | Run the unit tests                                               |
+| `pnpm test` / `pnpm test:coverage`             | Run the unit tests, or with the coverage report (100% required)  |
+| `pnpm test:e2e`                                | Run the end-to-end tests against the built extension             |
 | `pnpm check`                                   | Run all of the above, as CI does                                 |
 
 Built with [WXT](https://wxt.dev), [Svelte](https://svelte.dev), [Tailwind CSS](https://tailwindcss.com), [`@eoussama/core`](https://github.com/eoussama/core), and UI components from [shadcn-svelte](https://www.shadcn-svelte.com) on top of [Bits UI](https://bits-ui.com). For contributing guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).

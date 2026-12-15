@@ -1,16 +1,16 @@
-import type { TClosedRecord } from "../src/lib/types/tab.type.ts";
+import type { TClosedRecord } from "../../src/lib/types/tab.type.ts";
 
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 
-import { CLOSED_LIMIT, CLOSED_TTL } from "../src/lib/constants/tracking.constant.ts";
-import { rememberClosed, takeClosed, toMilliseconds } from "../src/lib/helpers/closed.helper.ts";
-import { formatMoment } from "../src/lib/helpers/date.helper.ts";
-import { formatDuration } from "../src/lib/helpers/duration.helper.ts";
-import { CATALOGS } from "../src/lib/i18n/catalogs.ts";
-import { plural } from "../src/lib/i18n/format.ts";
-import { getDirection, LOCALES, matchLocale, resolveLocale } from "../src/lib/i18n/locales.ts";
-import { en } from "../src/lib/i18n/messages/en.ts";
+import { CLOSED_LIMIT, CLOSED_TTL } from "../../src/lib/constants/tracking.constant.ts";
+import { rememberClosed, takeClosed, toMilliseconds } from "../../src/lib/helpers/closed.helper.ts";
+import { formatMoment } from "../../src/lib/helpers/date.helper.ts";
+import { formatDuration } from "../../src/lib/helpers/duration.helper.ts";
+import { CATALOGS } from "../../src/lib/i18n/catalogs.ts";
+import { plural } from "../../src/lib/i18n/format.ts";
+import { getDirection, LOCALES, matchLocale, resolveLocale } from "../../src/lib/i18n/locales.ts";
+import { en } from "../../src/lib/i18n/messages/en.ts";
 
 
 

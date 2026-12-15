@@ -45,7 +45,8 @@ src/
    ├─ styles/             The theme
    ├─ types/              Shared types
    └─ utils.ts            The cn helper the UI components use
-test/                     Unit tests, run with node:test
+test/unit/                Unit tests, run with Vitest
+test/e2e/                 End-to-end tests, run with Playwright
 public/icon/              Extension icons
 public/_locales/          The extension's name and description in each language
 assets/                   Logo sources
@@ -78,6 +79,12 @@ A few components were changed after adding them. Keep these changes when updatin
 
 - `button`, `badge` and `tabs-list` import `tailwind-variants/lite`, which leaves out a second copy of tailwind-merge (`cn` already merges classes).
 - `select-item` uses a pointer cursor.
+
+### Tests
+
+- **Unit tests** live in `test/unit/` and run with [Vitest](https://vitest.dev). WXT's plugin replaces the extension API with an in-memory fake browser, reset before every test, so the background and the services are tested without a browser. Parts the fake browser lacks, such as `sessions` and `tabs.onReplaced`, are mocked in the tests.
+- **Coverage** must stay at 100% of lines, branches, functions and statements for everything except the vendored components in `src/lib/components/` and the `main.ts` files that only mount the interface. `pnpm test:coverage` fails below that.
+- **End-to-end tests** live in `test/e2e/` and run with [Playwright](https://playwright.dev) against the built extension in `.output/chrome-mv3`, so build first. They open real tabs on a small local server and drive the popup. They use Playwright's Chromium (`pnpm exec playwright install chromium`); set `E2E_CHANNEL=msedge` to use an installed Edge instead.
 
 ### Translations
 

@@ -39,11 +39,17 @@ jobs:
     - name: Lint
       run: pnpm lint
 
-    - name: Test
-      run: pnpm test
+    - name: Unit Tests
+      run: pnpm test:coverage
 
     - name: Build and Package
       run: pnpm zip:all
+
+    - name: Install Browser
+      run: pnpm exec playwright install --with-deps chromium
+
+    - name: End-to-End Tests
+      run: pnpm test:e2e
 
     - name: Audit Dependencies
       run: pnpm audit
