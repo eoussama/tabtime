@@ -70,8 +70,8 @@ export function median(values: Array<number>): number {
 
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
+  // Both indexes are within the list, which is not empty.
+  const upper = sorted[middle] as number;
 
-  return sorted.length % 2 === 0
-    ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
-    : (sorted[middle] ?? 0);
+  return sorted.length % 2 === 0 ? ((sorted[middle - 1] as number) + upper) / 2 : upper;
 }

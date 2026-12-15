@@ -68,7 +68,7 @@ export function getDisplayUrl(url: string): string {
   }
 
   if (parsed.protocol === "file:") {
-    return decodeURIComponent(parsed.pathname.split("/").pop() ?? url);
+    return decodeURIComponent(parsed.pathname.slice(parsed.pathname.lastIndexOf("/") + 1));
   }
 
   // Browser pages (about:blank, edge://settings/…) read best as they are.
@@ -84,7 +84,7 @@ export function getDisplayUrl(url: string): string {
  * @returns True if the icon can be shown, false otherwise
  */
 export function isShowableIcon(url: TUnsafe<string>): url is string {
-  return Boolean(url) && /^(?:https?:|data:image\/)/.test(url ?? "");
+  return typeof url === "string" && /^(?:https?:|data:image\/)/.test(url);
 }
 
 /**
@@ -96,5 +96,5 @@ export function isShowableIcon(url: TUnsafe<string>): url is string {
  * @returns True if the icon should be stored, false otherwise
  */
 export function isStorableIcon(url: TUnsafe<string>): url is string {
-  return Boolean(url) && /^https?:/.test(url ?? "") && (url?.length ?? 0) <= MAX_FAVICON_LENGTH;
+  return typeof url === "string" && /^https?:/.test(url) && url.length <= MAX_FAVICON_LENGTH;
 }

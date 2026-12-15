@@ -38,17 +38,6 @@ const RTL_LOCALES: ReadonlySet<TLocale> = new Set(["ar"]);
 
 /**
  * @description
- * Check if a value is a supported language
- *
- * @param value - The value to check
- * @returns True if the value is a supported language, false otherwise
- */
-export function isLocale(value: unknown): value is TLocale {
-  return LOCALES.includes(value as TLocale);
-}
-
-/**
- * @description
  * Get the writing direction of a language
  *
  * @param locale - The language
