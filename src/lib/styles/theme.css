@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
+
+/*
+ * Dark mode follows the Theme setting, applied as a .light or .dark class on <html> before the interface mounts.
+ * Until that class is set, the system preference applies, so the first frame already matches in the common case.
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:not(.light, .light *)) {
+      @slot;
+    }
+  }
+}
+
+/* The shadcn-svelte neutral theme. Color is kept for meaning: the logo's green for activity and the current tab. */
+:root {
+  color-scheme: light;
+
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  --brand: var(--color-emerald-500);
+  --brand-soft: color-mix(in oklch, var(--color-emerald-500) 12%, transparent);
+  --brand-text: var(--color-emerald-700);
+
+  /* The hero card: tinted green for the current tab, a neutral contrast for any other tab. */
+  --hero: color-mix(in oklab, var(--color-emerald-500) 10%, white);
+  --hero-border: color-mix(in oklab, var(--color-emerald-500) 30%, white);
+  --hero-neutral: oklch(0.965 0 0);
+
+  /* Heatmap levels, from no activity to the busiest days. */
+  --heat-0: oklch(0.94 0 0);
+  --heat-1: var(--color-emerald-200);
+  --heat-2: var(--color-emerald-400);
+  --heat-3: var(--color-emerald-500);
+  --heat-4: var(--color-emerald-700);
+
+  @variant dark {
+    color-scheme: dark;
+
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.185 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+
+    --brand: var(--color-emerald-400);
+    --brand-soft: color-mix(in oklch, var(--color-emerald-400) 15%, transparent);
+    --brand-text: var(--color-emerald-300);
+
+    --hero: color-mix(in oklab, var(--color-emerald-500) 16%, oklch(0.185 0 0));
+    --hero-border: color-mix(in oklab, var(--color-emerald-400) 30%, oklch(0.185 0 0));
+    --hero-neutral: oklch(0.235 0 0);
+
+    --heat-0: oklch(0.27 0 0);
+    --heat-1: var(--color-emerald-900);
+    --heat-2: var(--color-emerald-700);
+    --heat-3: var(--color-emerald-500);
+    --heat-4: var(--color-emerald-300);
+  }
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-hero: var(--hero);
+  --color-hero-border: var(--hero-border);
+  --color-hero-neutral: var(--hero-neutral);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply m-0 bg-background font-sans text-sm text-foreground antialiased;
+  }
+
+  /* Tailwind resets buttons to the default cursor; everything clickable shows a pointer. */
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="radio"],
+  select,
+  a[href] {
+    cursor: pointer;
+  }
+
+  /* A thin scrollbar of known width, so scrolling lists can line their rows up with the content above them. */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--color-border) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-muted-foreground);
+  }
+}
