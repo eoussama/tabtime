@@ -105,6 +105,7 @@ export const en = {
   privacyNote: (sites: number): string => plural(L, sites, { one: "Everything stays on this device. # site tracked.", other: "Everything stays on this device. # sites tracked." }),
   clearActivity: "Clear activity",
   clearConfirm: "Click again to clear",
+  clearFailed: "The activity could not be cleared.",
 
   // Settings
   appearance: "Appearance",

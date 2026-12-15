@@ -48,6 +48,7 @@
 
     now = Date.now();
     snapshot = next;
+    failed = false;
   }
 
   function onValueChange(next: string): void {

@@ -96,6 +96,7 @@ export const fr: TMessages = {
   privacyNote: sites => plural(L, sites, { one: "Tout reste sur cet appareil. # site suivi.", other: "Tout reste sur cet appareil. # sites suivis." }),
   clearActivity: "Effacer l'activité",
   clearConfirm: "Cliquez à nouveau pour effacer",
+  clearFailed: "Impossible d'effacer l'activité.",
 
   appearance: "Apparence",
   theme: "Thème",

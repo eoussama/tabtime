@@ -15,6 +15,7 @@
   import { clearActivity, loadActivity, watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
+  import { toast } from "../toast.svelte";
   import Heatmap from "./Heatmap.svelte";
   import SiteRanking from "./SiteRanking.svelte";
 
@@ -96,8 +97,16 @@
     clearTimeout(confirmTimer);
     confirming = false;
     clearing = true;
-    await clearActivity();
+    const cleared = await clearActivity();
+
     clearing = false;
+
+    if (!cleared) {
+      toast.show(i18n.t.clearFailed);
+
+      return;
+    }
+
     site = null;
   }
 

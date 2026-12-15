@@ -160,6 +160,7 @@ export const ar: TMessages = {
   })}`,
   clearActivity: "مسح النشاط",
   clearConfirm: "انقر مجددًا للمسح",
+  clearFailed: "تعذّر مسح النشاط.",
 
   appearance: "المظهر",
   theme: "السمة",
