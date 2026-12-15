@@ -16,9 +16,15 @@ Closes #
 
 <!-- Describe how you verified the change. -->
 
+Tested in:
+
+- [ ] Microsoft Edge
+- [ ] Google Chrome
+- [ ] Mozilla Firefox
+
 ### Checklist
 
 - [ ] I have performed a self-review of my changes
-- [ ] I have updated the documentation where needed
+- [ ] I have updated the documentation and the changelog where needed
 - [ ] I have added or updated tests where needed
-- [ ] New and existing tests pass locally
+- [ ] `pnpm check` passes locally

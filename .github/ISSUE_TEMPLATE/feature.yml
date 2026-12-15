@@ -1,15 +1,15 @@
 name: Feature Request
-description: Suggest an idea for this project.
+description: Suggest an idea for Tab Time.
 title: "[Feature]: "
-type: "Feature"
-labels: ["enhancement"]
+type: Feature
+labels: [enhancement]
 assignees:
   - eoussama
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this feature request!
+        Thanks for taking the time to suggest a feature!
   - type: textarea
     id: is-your-feature-request-related-to-a-problem
     attributes:
@@ -41,7 +41,7 @@ body:
     id: terms
     attributes:
       label: Code of Conduct
-      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/eoussama/starter/blob/main/CODE_OF_CONDUCT.md).
+      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/eoussama/tabtime/blob/main/CODE_OF_CONDUCT.md).
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true

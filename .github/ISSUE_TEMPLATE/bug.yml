@@ -1,21 +1,21 @@
 name: Bug Report
-description: File a bug report.
+description: Report something in Tab Time that does not work as expected.
 title: "[Bug]: "
-labels: ["bug"]
-type: "Bug"
+labels: [bug]
+type: Bug
 assignees:
   - eoussama
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out this bug report!
+        Thanks for taking the time to report a bug!
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: Also tell us, what did you expect to happen?
-      placeholder: Tell us what you see!
+      description: Also tell us what you expected to happen.
+      placeholder: The age of a tab reset after I restarted the browser…
     validations:
       required: true
   - type: textarea
@@ -24,34 +24,46 @@ body:
       label: Steps to reproduce
       description: How can we reproduce the problem?
       placeholder: |
-        1. ...
-        2. ...
-        3. ...
+        1. Open a few tabs.
+        2. Restart the browser.
+        3. Open the Tab Time popup.
   - type: input
     id: version
     attributes:
-      label: Version
-      description: What version of our software are you running?
-      placeholder: ex. 1.0.2
+      label: Tab Time version
+      description: Shown on the extensions page of your browser.
+      placeholder: ex. 0.1.0
     validations:
       required: true
-  - type: textarea
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Microsoft Edge
+        - Google Chrome
+        - Mozilla Firefox
+        - Other Chromium-based browser
+    validations:
+      required: true
+  - type: input
     id: environment
     attributes:
-      label: Environment
-      description: Where are you seeing the problem?
-      placeholder: ex. macOS 15, Node 22, Chrome 130
+      label: Browser and OS version
+      placeholder: ex. Edge 143 on Windows 11
   - type: textarea
     id: logs
     attributes:
       label: Relevant log output
-      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
+      description: |
+        Errors from the extension console, if any. Open the extensions page, enable developer mode,
+        then inspect the service worker or background page of Tab Time. This will be formatted into code automatically.
       render: shell
   - type: checkboxes
     id: terms
     attributes:
       label: Code of Conduct
-      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/eoussama/starter/blob/main/CODE_OF_CONDUCT.md).
+      description: By submitting this issue, you agree to follow our [Code of Conduct](https://github.com/eoussama/tabtime/blob/main/CODE_OF_CONDUCT.md).
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true
