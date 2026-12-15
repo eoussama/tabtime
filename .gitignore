@@ -1,13 +1,14 @@
 # Env
 .env*
-!.env.example
 
 # Dependencies
 node_modules/
 
 # Build output
+.output/
+.wxt/
 dist/
-build/
+stats.html
 
 # Logs
 *.log
