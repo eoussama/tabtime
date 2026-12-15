@@ -1,7 +1,6 @@
 name: Feature Request
 description: Suggest an idea for Tab Time.
 title: "[Feature]: "
-type: Feature
 labels: [enhancement]
 assignees:
   - eoussama
