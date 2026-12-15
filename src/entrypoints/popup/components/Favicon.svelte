@@ -11,13 +11,14 @@
 
   const { src, label, size = 16 }: TProps = $props();
 
-  let broken = $state(false);
+  // The icon that failed to load, so a row whose icon changes tries the new one.
+  let broken = $state<TNullable<string>>(null);
 
   const letter = $derived((label.trim()[0] ?? "?").toUpperCase());
   const hue = $derived([...label].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 360, 7));
 </script>
 
-{#if src && !broken}
+{#if src && src !== broken}
   <img
     class="block flex-none rounded object-contain"
     {src}
@@ -27,7 +28,7 @@
     decoding="async"
     loading="lazy"
     referrerpolicy="no-referrer"
-    onerror={() => (broken = true)}
+    onerror={() => (broken = src)}
   />
 {:else}
   <!-- A colored letter when the site has no icon, its hue derived from the name so it stays the same. -->

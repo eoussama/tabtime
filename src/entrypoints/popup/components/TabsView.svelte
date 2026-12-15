@@ -71,6 +71,8 @@
 
   async function close(tab: TTabView): Promise<void> {
     closed = new Set([...closed, tab.id]);
+    // Closing the last row would leave the selection past the end of the list.
+    selected = Math.max(0, Math.min(selected, results.length - 1));
     const [error] = await tryCatch(closeTab(tab.id));
 
     if (error) {
