@@ -81,7 +81,11 @@ export function getDisplayUrl(url: string): string {
   }
 
   if (parsed.protocol === "file:") {
-    return decodeURIComponent(parsed.pathname.slice(parsed.pathname.lastIndexOf("/") + 1));
+    const name = parsed.pathname.slice(parsed.pathname.lastIndexOf("/") + 1);
+    const [error, decoded] = tryCatchSync(() => decodeURIComponent(name));
+
+    // A stray "%" that starts no escape cannot be decoded, so the name is shown as it is.
+    return error ? name : decoded;
   }
 
   // Browser pages (about:blank, edge://settings/…) read best as they are.

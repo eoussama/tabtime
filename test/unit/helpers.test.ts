@@ -72,6 +72,11 @@ describe("urls", () => {
     assert.equal(getDisplayUrl("about:blank"), "about:blank");
   });
 
+  it("shows file names, as they are when they cannot be decoded", () => {
+    assert.equal(getDisplayUrl("file:///C:/Users/me/My%20notes.txt"), "My notes.txt");
+    assert.equal(getDisplayUrl("file:///C:/Users/me/100%zz.txt"), "100%zz.txt");
+  });
+
   it("filters icons", () => {
     assert.equal(isShowableIcon("https://github.com/favicon.ico"), true);
     assert.equal(isShowableIcon("data:image/png;base64,AAAA"), true);
