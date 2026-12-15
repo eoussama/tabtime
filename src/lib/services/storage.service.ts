@@ -70,6 +70,18 @@ export async function readTrackerState(): Promise<TTrackerState> {
 
 /**
  * @description
+ * Read the tab records only
+ *
+ * @returns The tab records
+ */
+export async function readTabs(): Promise<TTabRecords> {
+  const data = await browser.storage.local.get(STORAGE_KEYS.tabs);
+
+  return readObject<TTabRecords>(data, STORAGE_KEYS.tabs, {});
+}
+
+/**
+ * @description
  * Read the global activity and a site, in one storage call
  *
  * @param host - The site host

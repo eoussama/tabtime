@@ -10,6 +10,7 @@
   import { Button } from "@/lib/components/ui/button";
   import * as Tabs from "@/lib/components/ui/tabs";
   import * as Tooltip from "@/lib/components/ui/tooltip";
+  import { MAIN_VIEWS } from "@/lib/constants/ui.constant";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
   import { loadSnapshot, watchStorage } from "@/lib/services/snapshot.service";
@@ -17,8 +18,8 @@
   import { cn } from "@/lib/utils";
 
   import ActivityView from "./components/ActivityView.svelte";
+  import Brand from "./components/Brand.svelte";
   import ClosedView from "./components/ClosedView.svelte";
-  import Logo from "./components/Logo.svelte";
   import SettingsView from "./components/SettingsView.svelte";
   import TabsView from "./components/TabsView.svelte";
   import Toast from "./components/Toast.svelte";
@@ -26,9 +27,7 @@
 
 
 
-  const VIEWS = ["tabs", "closed", "activity"] as const; // The popup reopens on the last of these; never on Settings.
-
-  let view = $state<TPopupView>(readPreference("view", VIEWS, "tabs"));
+  let view = $state<TPopupView>(readPreference("view", MAIN_VIEWS, MAIN_VIEWS[0]));
   let previous = $state<TPopupView>("tabs");
   // Replaced as a whole on every refresh, so deep reactivity would only add overhead.
   let snapshot = $state.raw<TNullable<TSnapshot>>(null);
@@ -85,9 +84,12 @@
 
     let pending: ReturnType<typeof setTimeout> | undefined;
 
-    const stop = watchStorage(() => {
-      clearTimeout(pending);
-      pending = setTimeout(refresh, 120);
+    // Only the tab records feed the open tabs; other keys change without affecting them.
+    const stop = watchStorage((keys) => {
+      if (keys.includes("tabs")) {
+        clearTimeout(pending);
+        pending = setTimeout(refresh, 120);
+      }
     });
 
     return () => {
@@ -103,13 +105,12 @@
 <Tooltip.Provider delayDuration={350} skipDelayDuration={250}>
   <Tabs.Root bind:value={view} {onValueChange} class="relative h-full gap-0">
     <header class="flex flex-none items-center gap-2 border-b px-4 py-2.5">
-      <div class="flex min-w-0 flex-1 items-center gap-2 text-base font-bold tracking-tight">
-        <Logo size={24} />
-        <span class="truncate">Tab Time</span>
+      <div class="min-w-0 flex-1">
+        <Brand />
       </div>
 
       <Tabs.List class="p-1 group-data-horizontal/tabs:h-9">
-        {#each VIEWS as item (item)}
+        {#each MAIN_VIEWS as item (item)}
           <Tabs.Trigger value={item} class="px-2.5">{labels[item]}</Tabs.Trigger>
         {/each}
       </Tabs.List>
@@ -151,7 +152,7 @@
 
       <Tabs.Content value="activity" class="flex min-h-0 flex-col">
         {#if view === "activity"}
-          <ActivityView {snapshot} {now} onchange={refresh} />
+          <ActivityView {snapshot} {now} />
         {/if}
       </Tabs.Content>
     {/if}

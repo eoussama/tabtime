@@ -2,12 +2,9 @@ import type { TDurationUnit } from "../i18n/format.ts";
 
 
 
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
-const YEAR = 365 * DAY;
+import { DAY, HOUR, MINUTE, SECOND, WEEK, YEAR } from "../constants/time.constant.ts";
+
+
 
 /**
  * @description
@@ -21,20 +18,18 @@ export type TAgeLevel = "fresh" | "hours" | "days" | "weeks";
  */
 export type TUnitFormatter = (value: number, unit: TDurationUnit) => string;
 
-const compact: TUnitFormatter = (value, unit) => `${value}${unit}`;
-
 /**
  * @description
  * Format a duration compactly, with at most two units
  *
  * @example
- * formatDuration(3 * 60 * 60 * 1000 + 12 * 60 * 1000); // "3h 12m"
+ * formatDuration(3 * HOUR + 12 * MINUTE, (value, unit) => `${value}${unit}`); // "3h 12m"
  *
  * @param ms - The duration in milliseconds
- * @param unit - Writes a value with its unit, in the user's language; compact English by default
+ * @param unit - Writes a value with its unit, in the user's language
  * @returns The formatted duration
  */
-export function formatDuration(ms: number, unit: TUnitFormatter = compact): string {
+export function formatDuration(ms: number, unit: TUnitFormatter): string {
   const value = Number.isFinite(ms) ? Math.max(0, ms) : 0;
   const join = (major: string, minor: number, minorUnit: TDurationUnit): string => (minor > 0 ? `${major} ${unit(minor, minorUnit)}` : major);
 

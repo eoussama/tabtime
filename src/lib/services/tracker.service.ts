@@ -3,14 +3,15 @@ import type { Browser } from "wxt/browser";
 
 import type { TAccessKind } from "../types/activity.type.ts";
 import type { TMessage, TMessageResponse } from "../types/message.type.ts";
-import type { TLiveTab, TOrphan, TTabRecord } from "../types/tab.type.ts";
+import type { TLiveTab, TOrphan, TTabRecord, TTabRecords } from "../types/tab.type.ts";
+import type { TTrackerState } from "./storage.service.ts";
 
 import { isDefined, isObject, tryCatch } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
 import { HISTORY_DAYS, STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking.constant.ts";
 import { countDay, countSite, pruneDays, pruneSite } from "../helpers/activity.helper.ts";
-import { rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
+import { fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
 import { getOldestDayKey, toDayKey } from "../helpers/date.helper.ts";
 import { createQueue } from "../helpers/queue.helper.ts";
 import { createRecord, estimateRecord, fromOrphan, isAdoptable, reconcileTabs, takeOrphan, toOrphan } from "../helpers/reconcile.helper.ts";
@@ -25,7 +26,33 @@ import { readActivity, readAll, readClosed, readSession, readSite, readTrackerSt
  */
 type TWrites = Record<string, unknown>;
 
+/**
+ * @description
+ * An access to count with a write, when the tab is on a website
+ */
+type TAccess = {
+  host: TNullable<string>;
+  kind: TAccessKind;
+  favicon?: TUnsafe<string>;
+};
+
 const enqueue = createQueue();
+
+// When the browser session started does not change while the background runs, so it is read once.
+let session: TNullable<Promise<{ startedAt: number; isNew: boolean }>> = null;
+
+/**
+ * @description
+ * Get when the browser session started, reading it once per background start
+ *
+ * @param now - The current time in milliseconds since the epoch
+ * @returns When the session started, and whether it started with this background
+ */
+async function getSession(now: number): Promise<{ startedAt: number; isNew: boolean }> {
+  session ??= readSession(now);
+
+  return session;
+}
 
 /**
  * @description
@@ -85,9 +112,27 @@ function toLiveTab(tab: Browser.tabs.Tab): TNullable<TLiveTab> {
  * @returns The adoptable orphans
  */
 async function getAdoptable(orphans: Array<TOrphan>, now: number): Promise<Array<TOrphan>> {
-  const session = await readSession(now);
+  if (orphans.length === 0) {
+    return orphans;
+  }
 
-  return orphans.filter(orphan => isAdoptable(orphan, now, session.startedAt));
+  const { startedAt } = await getSession(now);
+
+  return orphans.filter(orphan => isAdoptable(orphan, now, startedAt));
+}
+
+/**
+ * @description
+ * Get the site a tab lands on, when it is a different site than before
+ *
+ * @param url - The new URL
+ * @param previousUrl - The previous URL, empty for a new tab
+ * @returns The new site, or null when the site did not change or is not a website
+ */
+function newSite(url: string, previousUrl: string): TNullable<string> {
+  const host = getSiteHost(url);
+
+  return host !== getSiteHost(previousUrl) ? host : null;
 }
 
 /**
@@ -116,6 +161,56 @@ async function countAccess(host: string, kind: TAccessKind, now: number, favicon
 
 /**
  * @description
+ * Store the tab records, along with an access to a site when there is one
+ *
+ * @param tabs - The tab records
+ * @param now - The current time in milliseconds since the epoch
+ * @param access - The access to count
+ * @returns A promise that resolves once everything is written
+ */
+async function saveTabs(tabs: TTabRecords, now: number, access: TAccess): Promise<void> {
+  const writes: TWrites = { [STORAGE_KEYS.tabs]: tabs };
+
+  if (access.host) {
+    Object.assign(writes, await countAccess(access.host, access.kind, now, access.favicon));
+  }
+
+  await write(writes);
+}
+
+/**
+ * @description
+ * Give a tab the orphaned record matching its URL, unless another tab opened it
+ *
+ * @param state - The tracker state
+ * @param key - The tab key
+ * @param tab - The browser tab
+ * @param url - The tab URL
+ * @param index - The tab position in its window
+ * @param now - The current time in milliseconds since the epoch
+ * @returns True if the tab took an orphaned record, false otherwise
+ */
+async function adoptOrphan(state: TTrackerState, key: string, tab: Browser.tabs.Tab, url: string, index: number, now: number): Promise<boolean> {
+  if (isDefined(tab.openerTabId)) {
+    return false;
+  }
+
+  const taken = takeOrphan(await getAdoptable(state.orphans, now), url, index);
+
+  if (!taken) {
+    return false;
+  }
+
+  await write({
+    [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: fromOrphan(taken.item, index) },
+    [STORAGE_KEYS.orphans]: taken.rest,
+  });
+
+  return true;
+}
+
+/**
+ * @description
  * Bring the records in line with the open tabs. Runs every time the background starts.
  * On the first start of a browser session, it also drops history older than a year.
  *
@@ -123,29 +218,29 @@ async function countAccess(host: string, kind: TAccessKind, now: number, favicon
  */
 async function reconcile(): Promise<void> {
   const now = Date.now();
-  const [tabs, state, session] = await Promise.all([browser.tabs.query({}), readTrackerState(), readSession(now)]);
+  const [tabs, state, { startedAt, isNew }] = await Promise.all([browser.tabs.query({}), readTrackerState(), getSession(now)]);
 
   const result = reconcileTabs({
     live: tabs.map(toLiveTab).filter(isDefined),
     records: state.tabs,
     orphans: state.orphans,
     now,
-    sessionStartedAt: session.startedAt,
-    sameSession: !session.isNew,
+    sessionStartedAt: startedAt,
+    sameSession: !isNew,
   });
 
   if (result.changed) {
     await write({ [STORAGE_KEYS.tabs]: result.records, [STORAGE_KEYS.orphans]: result.orphans });
   }
 
-  if (session.isNew) {
+  if (isNew) {
     await pruneHistory(now);
   }
 }
 
 /**
  * @description
- * Drop activity older than the history window
+ * Drop activity older than the history window, writing only what changed
  *
  * @param now - The current time in milliseconds since the epoch
  * @returns A promise that resolves once old history is dropped
@@ -153,8 +248,13 @@ async function reconcile(): Promise<void> {
 async function pruneHistory(now: number): Promise<void> {
   const data = await readAll();
   const oldest = getOldestDayKey(now, HISTORY_DAYS);
-  const writes: TWrites = { [STORAGE_KEYS.activity]: pruneDays(data.activity, oldest) };
+  const activity = pruneDays(data.activity, oldest);
+  const writes: TWrites = {};
   const removals: Array<string> = [];
+
+  if (Object.keys(activity).length !== Object.keys(data.activity).length) {
+    writes[STORAGE_KEYS.activity] = activity;
+  }
 
   for (const site of data.sites) {
     const pruned = pruneSite(site, oldest);
@@ -167,8 +267,7 @@ async function pruneHistory(now: number): Promise<void> {
     }
   }
 
-  await write(writes);
-  await remove(removals);
+  await Promise.all([write(writes), remove(removals)]);
 }
 
 /**
@@ -189,31 +288,11 @@ async function onCreated(tab: Browser.tabs.Tab): Promise<void> {
   const key = String(live.id);
   const state = await readTrackerState();
 
-  if (state.tabs[key]) {
+  if (state.tabs[key] || await adoptOrphan(state, key, tab, live.url || live.pendingUrl || "", live.index, now)) {
     return;
   }
 
-  if (!isDefined(tab.openerTabId)) {
-    const taken = takeOrphan(await getAdoptable(state.orphans, now), live.url || live.pendingUrl || "", live.index);
-
-    if (taken) {
-      await write({
-        [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: fromOrphan(taken.orphan, live.index) },
-        [STORAGE_KEYS.orphans]: taken.rest,
-      });
-
-      return;
-    }
-  }
-
-  const writes: TWrites = { [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: createRecord(live.url, live.index, now) } };
-  const host = getSiteHost(live.url);
-
-  if (host) {
-    Object.assign(writes, await countAccess(host, "opened", now, tab.favIconUrl));
-  }
-
-  await write(writes);
+  await saveTabs({ ...state.tabs, [key]: createRecord(live.url, live.index, now) }, now, { host: getSiteHost(live.url), kind: "opened", favicon: tab.favIconUrl });
 }
 
 /**
@@ -237,31 +316,12 @@ async function onUrlChanged(tabId: number, url: string, tab: Browser.tabs.Tab): 
   const state = await readTrackerState();
   const record: TTabRecord = state.tabs[key] ?? estimateRecord({ ...live, url: "" }, now);
 
-  if (record.url === url) {
+  // A tab that had no URL yet may be a restored tab committing its first page.
+  if (record.url === url || (!record.url && await adoptOrphan(state, key, tab, url, live.index, now))) {
     return;
   }
 
-  if (!record.url && !isDefined(tab.openerTabId)) {
-    const taken = takeOrphan(await getAdoptable(state.orphans, now), url, live.index);
-
-    if (taken) {
-      await write({
-        [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: fromOrphan(taken.orphan, live.index) },
-        [STORAGE_KEYS.orphans]: taken.rest,
-      });
-
-      return;
-    }
-  }
-
-  const writes: TWrites = { [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: { ...record, url } } };
-  const host = getSiteHost(url);
-
-  if (host && host !== getSiteHost(record.url)) {
-    Object.assign(writes, await countAccess(host, "opened", now, tab.favIconUrl));
-  }
-
-  await write(writes);
+  await saveTabs({ ...state.tabs, [key]: { ...record, url } }, now, { host: newSite(url, record.url), kind: "opened", favicon: tab.favIconUrl });
 }
 
 /**
@@ -296,9 +356,9 @@ async function onFaviconChanged(favicon: string, tab: Browser.tabs.Tab): Promise
 async function onActivated(tabId: number): Promise<void> {
   const now = Date.now();
   const key = String(tabId);
-  const [state, session] = await Promise.all([readTrackerState(), readSession(now)]);
+  const [state, { startedAt }] = await Promise.all([readTrackerState(), getSession(now)]);
 
-  if (now - session.startedAt < STARTUP_GRACE) {
+  if (now - startedAt < STARTUP_GRACE) {
     return;
   }
 
@@ -315,23 +375,14 @@ async function onActivated(tabId: number): Promise<void> {
     record = estimateRecord(live, now);
   }
 
-  const writes: TWrites = {
-    [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: { ...record, visits: record.visits + 1, lastVisitedAt: now } },
-  };
-
-  const host = getSiteHost(record.url);
-
-  if (host) {
-    Object.assign(writes, await countAccess(host, "visits", now, null));
-  }
-
-  await write(writes);
+  await saveTabs({ ...state.tabs, [key]: { ...record, visits: record.visits + 1, lastVisitedAt: now } }, now, { host: getSiteHost(record.url), kind: "visits" });
 }
 
 /**
  * @description
  * Forget a closed tab. Tabs closed with their window are kept as orphans for a while,
  * so they can be matched again when the window is restored or the browser restarts.
+ * Tabs closed on their own are remembered, so reopening one brings back its age.
  *
  * @param tabId - The closed tab id
  * @param isWindowClosing - Whether the tab closed with its window
@@ -340,7 +391,7 @@ async function onActivated(tabId: number): Promise<void> {
 async function onRemoved(tabId: number, isWindowClosing: boolean): Promise<void> {
   const now = Date.now();
   const key = String(tabId);
-  const state = await readTrackerState();
+  const [state, closed] = await Promise.all([readTrackerState(), isWindowClosing ? [] : readClosed()]);
   const record = state.tabs[key];
 
   if (!record) {
@@ -348,16 +399,10 @@ async function onRemoved(tabId: number, isWindowClosing: boolean): Promise<void>
   }
 
   const { [key]: _, ...tabs } = state.tabs;
-  const writes: TWrites = { [STORAGE_KEYS.tabs]: tabs };
 
-  if (isWindowClosing) {
-    writes[STORAGE_KEYS.orphans] = [...(await getAdoptable(state.orphans, now)), toOrphan(record, now)];
-  }
-  else {
-    writes[STORAGE_KEYS.closed] = rememberClosed(await readClosed(), record, now);
-  }
-
-  await write(writes);
+  await write(isWindowClosing
+    ? { [STORAGE_KEYS.tabs]: tabs, [STORAGE_KEYS.orphans]: [...(await getAdoptable(state.orphans, now)), toOrphan(record, now)] }
+    : { [STORAGE_KEYS.tabs]: tabs, [STORAGE_KEYS.closed]: rememberClosed(closed, record, now) });
 }
 
 /**
@@ -369,22 +414,19 @@ async function onRemoved(tabId: number, isWindowClosing: boolean): Promise<void>
  * @returns A promise that resolves once the tab or window is open again
  */
 async function restoreSession(sessionId: string): Promise<void> {
-  const sessions = await browser.sessions.getRecentlyClosed();
-  const session = sessions.find(entry => (entry.tab?.sessionId ?? entry.window?.sessionId) === sessionId);
-  const closed = await readClosed();
-  const taken = session?.tab?.url ? takeClosed(closed, session.tab.url, toMilliseconds(session.lastModified)) : null;
-  const restored = await browser.sessions.restore(sessionId);
-  const tab = restored?.tab;
+  const [sessions, closed] = await Promise.all([browser.sessions.getRecentlyClosed(), readClosed()]);
+  const entry = sessions.find(item => (item.tab?.sessionId ?? item.window?.sessionId) === sessionId);
+  const taken = entry?.tab?.url ? takeClosed(closed, entry.tab.url, toMilliseconds(entry.lastModified)) : null;
+  const tab = (await browser.sessions.restore(sessionId))?.tab;
 
   if (!taken || !isDefined(tab?.id)) {
     return;
   }
 
   const state = await readTrackerState();
-  const { closedAt: _, ...record } = taken.record;
 
   await write({
-    [STORAGE_KEYS.tabs]: { ...state.tabs, [String(tab.id)]: { ...record, index: tab.index } },
+    [STORAGE_KEYS.tabs]: { ...state.tabs, [String(tab.id)]: fromClosed(taken.item, tab.index) },
     [STORAGE_KEYS.closed]: taken.rest,
   });
 }
@@ -409,14 +451,8 @@ async function onReplaced(addedTabId: number, removedTabId: number): Promise<voi
   const [, tab] = await tryCatch(browser.tabs.get(addedTabId));
   const url = tab?.url ?? record.url;
   const { [String(removedTabId)]: _, ...tabs } = state.tabs;
-  const writes: TWrites = { [STORAGE_KEYS.tabs]: { ...tabs, [String(addedTabId)]: { ...record, url, index: tab?.index ?? record.index } } };
-  const host = getSiteHost(url);
 
-  if (host && host !== getSiteHost(record.url)) {
-    Object.assign(writes, await countAccess(host, "opened", now, tab?.favIconUrl));
-  }
-
-  await write(writes);
+  await saveTabs({ ...tabs, [String(addedTabId)]: { ...record, url, index: tab?.index ?? record.index } }, now, { host: newSite(url, record.url), kind: "opened", favicon: tab?.favIconUrl });
 }
 
 /**
@@ -447,6 +483,7 @@ function isMessage(value: unknown): value is TMessage {
  * Start tracking tabs. Listeners are registered synchronously, as background service workers require.
  */
 export function startTracker(): void {
+  session = null;
   run("reconcile", reconcile);
 
   browser.tabs.onCreated.addListener((tab) => {

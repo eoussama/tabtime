@@ -1,16 +1,16 @@
 import type { TUnsafe } from "@eoussama/core";
 import type { Browser } from "wxt/browser";
 
-import type { TMessage, TMessageResponse } from "../types/message.type.ts";
 import type { TTabRecord } from "../types/tab.type.ts";
-import type { TSnapshot, TTabView } from "../types/view.type.ts";
+import type { TActivityData, TSnapshot, TTabView } from "../types/view.type.ts";
 
-import { isDefined, tryCatch } from "@eoussama/core";
+import { isDefined } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
 import { estimateRecord } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isShowableIcon } from "../helpers/url.helper.ts";
-import { readAll } from "./storage.service.ts";
+import { sendToBackground } from "./message.service.ts";
+import { readAll, readTabs } from "./storage.service.ts";
 
 
 
@@ -30,13 +30,12 @@ function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabReco
   return {
     id: tab.id,
     windowId: tab.windowId,
-    title: tab.title || url,
+    title: tab.title ?? "",
     url,
     host: getSiteHost(url),
     favicon: isShowableIcon(tab.favIconUrl) ? tab.favIconUrl : null,
     pinned: tab.pinned,
     audible: tab.audible ?? false,
-    active: tab.active,
     openedAt: known.openedAt,
     estimated: known.estimated,
     visits: known.visits,
@@ -46,32 +45,40 @@ function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabReco
 
 /**
  * @description
- * Load everything the popup shows: open tabs, their records and the activity history, in parallel.
- * The popup reads storage directly instead of asking the background, which may be asleep.
+ * Load the open tabs with their records, in parallel.
+ * The popup reads storage directly instead of asking the background, which may be asleep,
+ * and reads only the tab records, so opening it stays fast however much history there is.
  *
  * @returns The snapshot
  */
 export async function loadSnapshot(): Promise<TSnapshot> {
   const now = Date.now();
 
-  const [tabs, [current], data] = await Promise.all([
+  const [tabs, [current], records] = await Promise.all([
     browser.tabs.query({}),
     browser.tabs.query({ active: true, currentWindow: true }),
-    readAll(),
+    readTabs(),
   ]);
 
   const showPrivate = current?.incognito ?? false;
 
   const views = tabs
     .filter((tab): tab is Browser.tabs.Tab & { id: number } => isDefined(tab.id) && tab.id >= 0 && (showPrivate || !tab.incognito))
-    .map(tab => toView(tab, data.tabs[String(tab.id)], now));
+    .map(tab => toView(tab, records[String(tab.id)], now));
 
-  return {
-    tabs: views,
-    currentTabId: current?.id ?? null,
-    activity: data.activity,
-    sites: data.sites,
-  };
+  return { tabs: views, currentTabId: current?.id ?? null };
+}
+
+/**
+ * @description
+ * Load the activity history and the sites, for the Activity view
+ *
+ * @returns The activity data
+ */
+export async function loadActivity(): Promise<TActivityData> {
+  const { activity, sites } = await readAll();
+
+  return { activity, sites };
 }
 
 /**
@@ -106,23 +113,20 @@ export async function closeTab(tabId: number): Promise<void> {
  * @returns True if the history was deleted, false otherwise
  */
 export async function clearActivity(): Promise<boolean> {
-  const message: TMessage = { type: "clear-activity" };
-  const [error, response] = await tryCatch<Error, TMessageResponse>(browser.runtime.sendMessage(message));
-
-  return !error && response?.ok === true;
+  return sendToBackground({ type: "clear-activity" });
 }
 
 /**
  * @description
- * Call a function when stored data changes
+ * Call a function when stored data changes, with the keys that changed
  *
  * @param callback - The function to call
  * @returns A function that stops watching
  */
-export function watchStorage(callback: () => void): () => void {
-  const listener = (_changes: unknown, area: string): void => {
+export function watchStorage(callback: (keys: Array<string>) => void): () => void {
+  const listener = (changes: Record<string, unknown>, area: string): void => {
     if (area === "local") {
-      callback();
+      callback(Object.keys(changes));
     }
   };
 

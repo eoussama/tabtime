@@ -7,12 +7,12 @@
   import { Button } from "@/lib/components/ui/button";
   import * as Tooltip from "@/lib/components/ui/tooltip";
   import { getAgeLevel } from "@/lib/helpers/duration.helper";
-  import { getDisplayUrl } from "@/lib/helpers/url.helper";
+  import { getTitle } from "@/lib/helpers/url.helper";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
   import { cn } from "@/lib/utils";
 
   import { tooltip } from "../tooltip";
-  import Favicon from "./Favicon.svelte";
+  import PageLine, { CHIP, TAG } from "./PageLine.svelte";
 
 
 
@@ -38,8 +38,6 @@
     weeks: "bg-amber-500/15 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300",
   };
 
-  // Rounded like the age chip.
-  const TAG = "flex-none rounded-md px-1.5 text-[11px] leading-4 font-medium";
 
   const age = $derived(now - tab.openedAt);
 
@@ -79,39 +77,38 @@
     {onauxclick}
     {oncontextmenu}
   >
-    <Favicon src={tab.favicon} label={tab.host ?? tab.title} />
-
-    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="truncate leading-5 font-medium rtl:text-right" dir="auto">{tab.title || i18n.t.newTab}</span>
-      <!-- The tags sit beside the truncated URL rather than inside it, so they are never cut off. -->
-      <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        <span class="truncate" dir="ltr">{getDisplayUrl(tab.url)}</span>
+    <PageLine title={tab.title} url={tab.url} host={tab.host} favicon={tab.favicon}>
+      {#snippet tags()}
         {#if current}<span class="{TAG} bg-brand-soft text-brand-text">{i18n.t.tagCurrent}</span>{/if}
         {#if tab.pinned}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPinned}</span>{/if}
         {#if tab.audible}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPlaying}</span>{/if}
-      </span>
-    </span>
+      {/snippet}
+    </PageLine>
 
-    <!-- Same height as the close button, so the two line up when the chip slides over. -->
-    <span class={cn("inline-flex h-7 flex-none items-center rounded-md px-2 text-xs font-medium whitespace-nowrap tabular-nums", AGE_STYLES[getAgeLevel(age)])}>
+    <span class={cn(CHIP, AGE_STYLES[getAgeLevel(age)])}>
       {fmt.duration(age)}{tab.estimated ? "+" : ""}
     </span>
   </button>
 
-  <!-- Collapsed until the row is hovered or reached with the arrow keys, then it widens and pushes the age chip to the left. -->
-  <div class="flex w-0 flex-none justify-start overflow-hidden transition-[width] duration-150 ease-out group-focus-within:w-[34px] group-data-[active=true]:w-[34px] motion-reduce:transition-none">
-    <Tooltip.Trigger tether={tooltip} payload={i18n.t.closeTab} onclick={() => onclose(tab)}>
-      {#snippet child({ props })}
-        <Button
-          {...props}
-          variant="ghost"
-          size="icon-sm"
-          class="me-1.5 flex-none text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-          aria-label={i18n.t.closeTabNamed(tab.title || i18n.t.newTab)}
-        >
-          <XIcon />
-        </Button>
-      {/snippet}
-    </Tooltip.Trigger>
+  <!--
+    Collapsed until the row is hovered or reached with the arrow keys, then it widens and pushes the age chip aside.
+    The button only exists on that row, so long lists do not build one per tab.
+  -->
+  <div class="flex w-0 flex-none justify-start overflow-hidden transition-[width] duration-150 ease-out group-data-[active=true]:w-[34px] motion-reduce:transition-none">
+    {#if active}
+      <Tooltip.Trigger tether={tooltip} payload={i18n.t.closeTab} onclick={() => onclose(tab)}>
+        {#snippet child({ props })}
+          <Button
+            {...props}
+            variant="ghost"
+            size="icon-sm"
+            class="me-1.5 flex-none text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+            aria-label={i18n.t.closeTabNamed(getTitle(tab.title, tab.url, i18n.t.newTab))}
+          >
+            <XIcon />
+          </Button>
+        {/snippet}
+      </Tooltip.Trigger>
+    {/if}
   </div>
 </li>

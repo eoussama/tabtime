@@ -3,6 +3,7 @@ import type { TTabView } from "../../src/lib/types/view.type.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { DAY, HOUR, MINUTE, SECOND } from "../../src/lib/constants/time.constant.ts";
 import { countSite, pruneSite } from "../../src/lib/helpers/activity.helper.ts";
 import { addDays, getOldestDayKey, toDayKey } from "../../src/lib/helpers/date.helper.ts";
 import { formatDuration, getAgeLevel } from "../../src/lib/helpers/duration.helper.ts";
@@ -10,28 +11,26 @@ import { buildHeatmap } from "../../src/lib/helpers/heatmap.helper.ts";
 import { createQueue } from "../../src/lib/helpers/queue.helper.ts";
 import { median, searchTabs } from "../../src/lib/helpers/search.helper.ts";
 import { getDisplayUrl, getSiteHost, isShowableIcon, isStorableIcon } from "../../src/lib/helpers/url.helper.ts";
+import { unitsOf } from "./fakes.ts";
 
 
 
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+const en = unitsOf("en");
 
 describe("formatDuration", () => {
   it("uses at most two units", () => {
-    assert.equal(formatDuration(42 * SECOND), "42s");
-    assert.equal(formatDuration(12 * MINUTE + 30 * SECOND), "12m");
-    assert.equal(formatDuration(3 * HOUR + 12 * MINUTE), "3h 12m");
-    assert.equal(formatDuration(3 * HOUR), "3h");
-    assert.equal(formatDuration(2 * DAY + 5 * HOUR), "2d 5h");
-    assert.equal(formatDuration(45 * DAY + 5 * HOUR), "45d");
-    assert.equal(formatDuration(400 * DAY), "1y 35d");
+    assert.equal(formatDuration(42 * SECOND, en), "42s");
+    assert.equal(formatDuration(12 * MINUTE + 30 * SECOND, en), "12m");
+    assert.equal(formatDuration(3 * HOUR + 12 * MINUTE, en), "3h 12m");
+    assert.equal(formatDuration(3 * HOUR, en), "3h");
+    assert.equal(formatDuration(2 * DAY + 5 * HOUR, en), "2d 5h");
+    assert.equal(formatDuration(45 * DAY + 5 * HOUR, en), "45d");
+    assert.equal(formatDuration(400 * DAY, en), "1y 35d");
   });
 
   it("clamps negative and invalid durations", () => {
-    assert.equal(formatDuration(-5 * SECOND), "0s");
-    assert.equal(formatDuration(Number.NaN), "0s");
+    assert.equal(formatDuration(-5 * SECOND, en), "0s");
+    assert.equal(formatDuration(Number.NaN, en), "0s");
   });
 
   it("classifies ages", () => {
@@ -103,7 +102,7 @@ describe("buildHeatmap", () => {
   const today = new Date(2026, 11, 15);
 
   it("ends with the current week, starting on Sunday", () => {
-    const heatmap = buildHeatmap({}, today, 53);
+    const heatmap = buildHeatmap({}, today, 53, "en");
     const last = heatmap.weeks.at(-1);
 
     assert.equal(heatmap.weeks.length, 53);
@@ -118,7 +117,7 @@ describe("buildHeatmap", () => {
       "2026-12-02": { opened: 2, visits: 0 },
       "2026-12-03": { opened: 3, visits: 0 },
       "2026-12-04": { opened: 100, visits: 0 },
-    }, today, 53);
+    }, today, 53, "en");
 
     const levels = heatmap.weeks.flat().filter(cell => cell.total > 0).map(cell => cell.level);
 
@@ -128,12 +127,14 @@ describe("buildHeatmap", () => {
     assert.equal(heatmap.activeDays, 4);
   });
 
-  it("keeps several month labels when long names need more room", () => {
-    const heatmap = buildHeatmap({}, today, 53, "ar", 8);
+  it("gives long month names more room, so labels never overlap", () => {
+    const heatmap = buildHeatmap({}, today, 53, "ar");
 
     assert.ok(heatmap.months.length >= 5, `only ${heatmap.months.length} labels`);
     heatmap.months.slice(1).forEach((month, index) => {
-      assert.ok(month.column - (heatmap.months[index]?.column ?? 0) >= 8);
+      const previous = heatmap.months[index]!;
+
+      assert.ok(month.column - previous.column >= Math.max(4, previous.label.length + 1));
     });
   });
 
@@ -157,7 +158,6 @@ describe("searchTabs", () => {
     favicon: null,
     pinned: false,
     audible: false,
-    active: false,
     openedAt,
     estimated: false,
     visits,

@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { test as base, chromium } from "@playwright/test";
 
+import { STARTUP_GRACE } from "../../src/lib/constants/tracking.constant.ts";
+
 
 
 const EXTENSION = resolve(import.meta.dirname, "../../.output/chrome-mv3");
@@ -111,5 +113,5 @@ export async function openSite(context: BrowserContext, path: string): Promise<P
  * Wait past the startup grace, during which the browser's own tab activations are not counted as visits
  */
 export async function pastStartup(page: Page): Promise<void> {
-  await page.waitForTimeout(5500);
+  await page.waitForTimeout(STARTUP_GRACE + 500);
 }

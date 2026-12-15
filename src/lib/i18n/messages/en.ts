@@ -1,4 +1,4 @@
-import type { TDurationUnit } from "../format.ts";
+import type { TDurationUnit, TRankWords } from "../format.ts";
 
 import { formatNumber, plural } from "../format.ts";
 
@@ -6,6 +6,9 @@ import { formatNumber, plural } from "../format.ts";
 
 const L = "en";
 const UNITS: Record<TDurationUnit, string> = { s: "s", m: "m", h: "h", d: "d", y: "y" };
+const ordinal = new Intl.PluralRules(L, { type: "ordinal" });
+const ORDINALS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "st", two: "nd", few: "rd" };
+const RANK_WORDS: TRankWords = { only: "Only tab", onlyAmong: "open", oldest: "Oldest", newest: "Newest", among: { other: "of # tabs" }, nth: rank => `${rank}${ORDINALS[ordinal.select(rank)] ?? "th"} oldest` };
 
 /**
  * @description
@@ -20,7 +23,8 @@ export const en = {
   loadFailed: "Tab Time could not read your tabs. Try reopening the popup.",
 
   // Dates and durations
-  duration: (value: number, unit: TDurationUnit): string => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: (duration: string): string => `${duration} ago`,
   today: (time: string): string => `today at ${time}`,
   yesterday: (time: string): string => `yesterday at ${time}`,
@@ -43,12 +47,7 @@ export const en = {
   tagPlaying: "Playing",
   closeTab: "Close tab",
   closeTabNamed: (title: string): string => `Close ${title}`,
-  hints: [
-    { key: "Click", text: "to switch" },
-    { key: "Middle-click", text: "to close" },
-    { key: "/", text: "to search" },
-    { key: "↑ ↓", text: "to move" },
-  ],
+  hints: { click: "Click", switch: "to switch", middleClick: "Middle-click", close: "to close", search: "to search", move: "to move" },
 
   // Tab card
   currentTab: "Current tab",
@@ -60,26 +59,7 @@ export const en = {
   notVisited: "Not visited yet",
   visited: (count: number): string => plural(L, count, { one: "Visited once", other: "Visited # times" }),
   visitedLast: (count: number, moment: string): string => plural(L, count, { one: `Visited once, ${moment}`, other: `Visited # times, last ${moment}` }),
-  rank: (rank: number, count: number): { rank: string; among: string } => {
-    if (count <= 1) {
-      return { rank: "Only tab", among: "open" };
-    }
-
-    const among = plural(L, count, { other: "of # tabs" });
-
-    if (rank === 1) {
-      return { rank: "Oldest", among };
-    }
-
-    if (rank === count) {
-      return { rank: "Newest", among };
-    }
-
-    const suffix = new Intl.PluralRules(L, { type: "ordinal" }).select(rank);
-    const ordinal = `${rank}${({ one: "st", two: "nd", few: "rd" } as Partial<Record<Intl.LDMLPluralRule, string>>)[suffix] ?? "th"}`;
-
-    return { rank: `${ordinal} oldest`, among };
-  },
+  rankWords: RANK_WORDS,
 
   // Undo
   closedNamed: (title: string): string => `Closed “${title}”`,
@@ -92,7 +72,7 @@ export const en = {
   closedFailed: "Recently closed tabs could not be loaded.",
   closedWindow: (count: number): string => plural(L, count, { one: "Window with # tab", other: "Window with # tabs" }),
   closedWasOpen: (duration: string): string => `Was open ${duration}`,
-  reopen: "Click to reopen",
+  reopenNamed: (name: string): string => `Reopen ${name}`,
 
   // Activity
   statOpenTabs: "Open tabs",
@@ -142,7 +122,7 @@ export const en = {
   linkIssue: "Report an issue",
   linkPrivacy: "Privacy policy",
   linkLicense: "MIT License",
-  madeBy: (author: string): string => `Made by ${author}`,
+  madeBy: "Made by {author}",
   translationsNote: "Translations other than English were machine-assisted. Spotted a mistake? Report an issue.",
 };
 

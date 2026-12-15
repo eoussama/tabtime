@@ -19,7 +19,8 @@ export const es: TMessages = {
   settings: "Ajustes",
   loadFailed: "Tab Time no pudo leer tus pestañas. Intenta volver a abrir la ventana.",
 
-  duration: (value, unit) => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: duration => `hace ${duration}`,
   today: time => `hoy a las ${time}`,
   yesterday: time => `ayer a las ${time}`,
@@ -41,12 +42,7 @@ export const es: TMessages = {
   tagPlaying: "Sonando",
   closeTab: "Cerrar pestaña",
   closeTabNamed: title => `Cerrar ${title}`,
-  hints: [
-    { key: "Clic", text: "para cambiar" },
-    { key: "Clic central", text: "para cerrar" },
-    { key: "/", text: "para buscar" },
-    { key: "↑ ↓", text: "para moverte" },
-  ],
+  hints: { click: "Clic", switch: "para cambiar", middleClick: "Clic central", close: "para cerrar", search: "para buscar", move: "para moverte" },
 
   currentTab: "Pestaña actual",
   hoveredTab: "Pestaña señalada",
@@ -57,23 +53,7 @@ export const es: TMessages = {
   notVisited: "Aún sin visitar",
   visited: count => plural(L, count, { one: "Visitada una vez", other: "Visitada # veces" }),
   visitedLast: (count, moment) => plural(L, count, { one: `Visitada una vez, ${moment}`, other: `Visitada # veces, la última ${moment}` }),
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "Única pestaña", among: "abierta" };
-    }
-
-    const among = plural(L, count, { other: "de # pestañas" });
-
-    if (rank === 1) {
-      return { rank: "La más antigua", among };
-    }
-
-    if (rank === count) {
-      return { rank: "La más reciente", among };
-    }
-
-    return { rank: `${rank}.ª más antigua`, among };
-  },
+  rankWords: { only: "Única pestaña", onlyAmong: "abierta", oldest: "La más antigua", newest: "La más reciente", among: { other: "de # pestañas" }, nth: rank => `${rank}.ª más antigua` },
 
   closedNamed: title => `«${title}» cerrada`,
   undo: "Deshacer",
@@ -84,7 +64,7 @@ export const es: TMessages = {
   closedFailed: "No se pudieron cargar las pestañas cerradas recientemente.",
   closedWindow: count => plural(L, count, { one: "Ventana con # pestaña", other: "Ventana con # pestañas" }),
   closedWasOpen: duration => `Estuvo abierta ${duration}`,
-  reopen: "Haz clic para volver a abrir",
+  reopenNamed: name => `Volver a abrir ${name}`,
 
   statOpenTabs: "Pestañas abiertas",
   statWindows: count => plural(L, count, { one: "en # ventana", other: "en # ventanas" }),
@@ -132,6 +112,6 @@ export const es: TMessages = {
   linkIssue: "Informar de un problema",
   linkPrivacy: "Política de privacidad",
   linkLicense: "Licencia MIT",
-  madeBy: author => `Hecho por ${author}`,
+  madeBy: "Hecho por {author}",
   translationsNote: "Las traducciones distintas del inglés se hicieron con ayuda de una máquina. ¿Ves un error? Informa de un problema.",
 };

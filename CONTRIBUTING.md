@@ -77,8 +77,9 @@ The theme lives in `src/entrypoints/popup/app.css`: the shadcn-svelte neutral pa
 
 A few components were changed after adding them. Keep these changes when updating a component:
 
-- `button`, `badge` and `tabs-list` import `tailwind-variants/lite`, which leaves out a second copy of tailwind-merge (`cn` already merges classes).
+- `button`, `badge`, `tabs-list` and `toggle` import `tailwind-variants/lite`, which leaves out a second copy of tailwind-merge (`cn` already merges classes).
 - `select-item` uses a pointer cursor.
+- Left and right classes are replaced with logical ones (`ps`/`pe`, `rounded-s`/`rounded-e`, `start`/`end`), so the components mirror in Arabic.
 
 ### Tests
 
@@ -90,7 +91,9 @@ A few components were changed after adding them. Keep these changes when updatin
 
 Every piece of text in the interface comes from `src/lib/i18n/messages/`. English (`en.ts`) is the reference: the other languages are typed against it, so a missing or misshaped message fails the type check, and the tests check that every message produces text.
 
+- Catalogs hold words, not logic: the rank words, the duration units, the hints. Shared code in `src/lib/i18n/format.ts` turns them into text, so every language follows the same rules.
 - Messages that depend on a number use `plural()`, which follows the language's plural rules through `Intl.PluralRules`. Arabic has six forms, French, Spanish, Italian and Portuguese have three.
+- Sentences around a link or a name use a placeholder such as `{author}`, so each language can put it where its grammar wants.
 - Durations use short units from each language, so the age chips stay compact.
 - Dates and numbers are formatted with the chosen language through `fmt` in `src/lib/state/settings.svelte.ts`.
 

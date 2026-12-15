@@ -19,7 +19,8 @@ export const de: TMessages = {
   settings: "Einstellungen",
   loadFailed: "Tab Time konnte deine Tabs nicht lesen. Öffne das Fenster erneut.",
 
-  duration: (value, unit) => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: duration => `vor ${duration}`,
   today: time => `heute um ${time}`,
   yesterday: time => `gestern um ${time}`,
@@ -41,12 +42,7 @@ export const de: TMessages = {
   tagPlaying: "Spielt ab",
   closeTab: "Tab schließen",
   closeTabNamed: title => `${title} schließen`,
-  hints: [
-    { key: "Klick", text: "zum Wechseln" },
-    { key: "Mittelklick", text: "zum Schließen" },
-    { key: "/", text: "zum Suchen" },
-    { key: "↑ ↓", text: "zum Bewegen" },
-  ],
+  hints: { click: "Klick", switch: "zum Wechseln", middleClick: "Mittelklick", close: "zum Schließen", search: "zum Suchen", move: "zum Bewegen" },
 
   currentTab: "Aktueller Tab",
   hoveredTab: "Markierter Tab",
@@ -57,23 +53,7 @@ export const de: TMessages = {
   notVisited: "Noch nicht besucht",
   visited: count => plural(L, count, { one: "Einmal besucht", other: "# Mal besucht" }),
   visitedLast: (count, moment) => plural(L, count, { one: `Einmal besucht, ${moment}`, other: `# Mal besucht, zuletzt ${moment}` }),
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "Einziger Tab", among: "offen" };
-    }
-
-    const among = plural(L, count, { other: "von # Tabs" });
-
-    if (rank === 1) {
-      return { rank: "Ältester", among };
-    }
-
-    if (rank === count) {
-      return { rank: "Neuester", among };
-    }
-
-    return { rank: `${rank}. ältester`, among };
-  },
+  rankWords: { only: "Einziger Tab", onlyAmong: "offen", oldest: "Ältester", newest: "Neuester", among: { other: "von # Tabs" }, nth: rank => `${rank}. ältester` },
 
   closedNamed: title => `„${title}“ geschlossen`,
   undo: "Rückgängig",
@@ -84,7 +64,7 @@ export const de: TMessages = {
   closedFailed: "Kürzlich geschlossene Tabs konnten nicht geladen werden.",
   closedWindow: count => plural(L, count, { one: "Fenster mit # Tab", other: "Fenster mit # Tabs" }),
   closedWasOpen: duration => `War ${duration} offen`,
-  reopen: "Zum erneuten Öffnen klicken",
+  reopenNamed: name => `${name} wieder öffnen`,
 
   statOpenTabs: "Offene Tabs",
   statWindows: count => plural(L, count, { one: "in # Fenster", other: "in # Fenstern" }),
@@ -132,6 +112,6 @@ export const de: TMessages = {
   linkIssue: "Problem melden",
   linkPrivacy: "Datenschutzerklärung",
   linkLicense: "MIT-Lizenz",
-  madeBy: author => `Erstellt von ${author}`,
+  madeBy: "Erstellt von {author}",
   translationsNote: "Übersetzungen außer Englisch wurden maschinell unterstützt. Fehler entdeckt? Melde ein Problem.",
 };

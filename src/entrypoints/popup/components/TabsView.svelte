@@ -7,9 +7,11 @@
 
   import { Input } from "@/lib/components/ui/input";
   import * as Select from "@/lib/components/ui/select";
+  import { SORT_MODES } from "@/lib/constants/ui.constant";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
   import { searchTabs } from "@/lib/helpers/search.helper";
+  import { getTitle } from "@/lib/helpers/url.helper";
   import { findClosedTab, restoreSession } from "@/lib/services/sessions.service";
   import { closeTab, switchToTab } from "@/lib/services/snapshot.service";
   import { i18n } from "@/lib/state/settings.svelte";
@@ -27,10 +29,8 @@
 
   const { snapshot, now }: TProps = $props();
 
-  const SORTS = ["recent", "oldest", "newest", "visits"] as const;
-
   let query = $state("");
-  let sort = $state<TSortMode>(readPreference("sort", SORTS, "recent"));
+  let sort = $state<TSortMode>(readPreference("sort", SORT_MODES, SORT_MODES[0]));
   let selected = $state(0);
   // Tab shown in the card while hovering or moving through the list, the current tab otherwise.
   let previewId = $state<number | null>(null);
@@ -80,7 +80,7 @@
       return;
     }
 
-    toast.show(t.closedNamed(tab.title || t.newTab), { label: t.undo, run: () => void undo(tab) });
+    toast.show(t.closedNamed(getTitle(tab.title, tab.url, t.newTab)), { label: t.undo, run: () => void undo(tab) });
   }
 
   // Reopening activates the tab, which closes the popup; the background hands the tab its age back first.
@@ -196,7 +196,7 @@
       <span class="truncate">{sortLabels[sort]}</span>
     </Select.Trigger>
     <Select.Content align="end">
-      {#each SORTS as mode (mode)}
+      {#each SORT_MODES as mode (mode)}
         <Select.Item value={mode} label={sortLabels[mode]} />
       {/each}
     </Select.Content>
@@ -206,9 +206,8 @@
 {#if results.length === 0}
   <p class="p-8 text-center text-muted-foreground">{query ? t.noMatch(query) : t.noTabs}</p>
 {:else}
-  <!-- Padded so the rows line up with the card and the search above; the end padding plus the 8px scrollbar equals the start padding. -->
   <ul
-    class="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain ps-4 pe-2 pt-0 pb-2 [scrollbar-gutter:stable]"
+    class="m-0 list-none scroll-pane pt-0 pb-2"
     bind:this={list}
     aria-label={t.openTabs}
     onpointerleave={() => (previewId = null)}
@@ -229,15 +228,9 @@
   </ul>
 
   <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
-    {#each t.hints as hint (hint.key)}
-      <span>
-        {#if hint.key === "/" || hint.key === "↑ ↓"}
-          {#each hint.key.split(" ") as key (key)}<kbd class="me-0.5 rounded border bg-muted px-1 font-sans">{key}</kbd>{/each}
-        {:else}
-          <span class="font-medium text-foreground">{hint.key}</span>
-        {/if}
-        {hint.text}
-      </span>
-    {/each}
+    <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.switch}</span>
+    <span><span class="font-medium text-foreground">{t.hints.middleClick}</span> {t.hints.close}</span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
   </p>
 {/if}

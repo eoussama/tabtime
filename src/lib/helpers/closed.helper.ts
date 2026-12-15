@@ -2,7 +2,11 @@ import type { TNullable } from "@eoussama/core";
 
 import type { TClosedRecord, TTabRecord } from "../types/tab.type.ts";
 
+import type { TTaken } from "./closest.helper.ts";
+
+import { SECOND } from "../constants/time.constant.ts";
 import { CLOSED_LIMIT, CLOSED_TTL } from "../constants/tracking.constant.ts";
+import { takeClosest } from "./closest.helper.ts";
 
 
 
@@ -31,21 +35,22 @@ export function rememberClosed(closed: Array<TClosedRecord>, record: TTabRecord,
  * @param closedAt - When the browser says the tab was closed, in milliseconds since the epoch
  * @returns The matching record and the remaining ones, or null when none matches
  */
-export function takeClosed(closed: Array<TClosedRecord>, url: string, closedAt: number): TNullable<{ record: TClosedRecord; rest: Array<TClosedRecord> }> {
-  let best = -1;
+export function takeClosed(closed: Array<TClosedRecord>, url: string, closedAt: number): TNullable<TTaken<TClosedRecord>> {
+  return takeClosest(closed, entry => entry.url === url && Math.abs(entry.closedAt - closedAt) < 5 * SECOND, entry => Math.abs(entry.closedAt - closedAt));
+}
 
-  closed.forEach((entry, index) => {
-    const distance = Math.abs(entry.closedAt - closedAt);
-    const current = closed[best];
+/**
+ * @description
+ * Turn a closed record back into a record for the tab reopening it
+ *
+ * @param entry - The closed record
+ * @param index - The position of the reopened tab
+ * @returns The record
+ */
+export function fromClosed(entry: TClosedRecord, index: number): TTabRecord {
+  const { closedAt: _, ...record } = entry;
 
-    if (entry.url === url && distance < 5000 && (!current || distance < Math.abs(current.closedAt - closedAt))) {
-      best = index;
-    }
-  });
-
-  const record = closed[best];
-
-  return record ? { record, rest: closed.filter((_, index) => index !== best) } : null;
+  return { ...record, index };
 }
 
 /**

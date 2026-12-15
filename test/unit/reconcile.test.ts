@@ -173,7 +173,7 @@ describe("takeOrphan", () => {
     const orphans = [orphan("https://a.com/", 0, NOW, NOW), orphan("https://b.com/", 1, NOW, NOW)];
     const taken = takeOrphan(orphans, "https://b.com/", 1);
 
-    assert.equal(taken?.orphan.url, "https://b.com/");
+    assert.equal(taken?.item.url, "https://b.com/");
     assert.deepEqual(taken?.rest.map(item => item.url), ["https://a.com/"]);
   });
 });

@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { MAIN_VIEWS, RANKINGS, SORT_MODES } from "../constants/ui.constant.ts";
 
 import type { TDays, TSite } from "./activity.type.ts";
 
@@ -17,7 +18,6 @@ export type TTabView = {
   favicon: TNullable<string>;
   pinned: boolean;
   audible: boolean;
-  active: boolean;
   openedAt: number;
   estimated: boolean;
   visits: number;
@@ -26,11 +26,18 @@ export type TTabView = {
 
 /**
  * @description
- * Everything the popup shows, loaded in one go
+ * The open tabs, loaded when the popup opens
  */
 export type TSnapshot = {
   tabs: Array<TTabView>;
   currentTabId: TNullable<number>;
+};
+
+/**
+ * @description
+ * The activity history and the sites, loaded by the Activity view
+ */
+export type TActivityData = {
   activity: TDays;
   sites: Array<TSite>;
 };
@@ -39,19 +46,19 @@ export type TSnapshot = {
  * @description
  * Order of the tab list
  */
-export type TSortMode = "oldest" | "newest" | "recent" | "visits";
+export type TSortMode = (typeof SORT_MODES)[number];
 
 /**
  * @description
  * Popup screen
  */
-export type TPopupView = "tabs" | "closed" | "activity" | "settings";
+export type TPopupView = (typeof MAIN_VIEWS)[number] | "settings";
 
 /**
  * @description
  * Site ranking
  */
-export type TRanking = "visits" | "opened";
+export type TRanking = (typeof RANKINGS)[number];
 
 /**
  * @description

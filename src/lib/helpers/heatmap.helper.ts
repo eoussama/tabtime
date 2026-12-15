@@ -1,5 +1,6 @@
 import type { TDayCounts, TDayKey, TDays } from "../types/activity.type.ts";
 
+import { getDateFormat } from "../i18n/format.ts";
 import { getTotal } from "./activity.helper.ts";
 import { addDays, toDayKey } from "./date.helper.ts";
 
@@ -73,14 +74,13 @@ function quantileOf(sorted: Array<number>, quantile: number): number {
  * @param days - The daily counts
  * @param today - The current date
  * @param weekCount - The number of weeks to show
- * @param locale - The locale used for month labels, the browser's by default
- * @param minGap - The fewest weeks between two month labels; longer month names need more room
+ * @param locale - The language of the month labels
  * @returns The heatmap
  */
-export function buildHeatmap(days: TDays, today: Date, weekCount: number, locale?: string, minGap = 4): THeatmap {
+export function buildHeatmap(days: TDays, today: Date, weekCount: number, locale: string): THeatmap {
   const todayKey = toDayKey(today);
   const start = addDays(today, -today.getDay() - (weekCount - 1) * 7);
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthFormat = getDateFormat(locale, { month: "short" });
 
   const values = Array.from({ length: weekCount * 7 }, (_, offset) => {
     const date = addDays(start, offset);
@@ -117,9 +117,9 @@ export function buildHeatmap(days: TDays, today: Date, weekCount: number, locale
 
     const last = months.at(-1);
 
-    // Too close to the previous label: a cut-off first month at the edge gives way to the next one,
-    // otherwise the new label is skipped, so labels never overlap whatever the gap.
-    if (last && column - last.column < minGap) {
+    // A label takes about one week column per character, at least four. When the next one would overlap it,
+    // a cut-off first month at the edge gives way; otherwise the next label is skipped.
+    if (last && column - last.column < Math.max(4, last.label.length + 1)) {
       if (last.column !== 0) {
         return;
       }

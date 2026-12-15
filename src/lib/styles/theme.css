@@ -146,11 +146,17 @@
   button:not(:disabled),
   [role="button"],
   [role="tab"],
-  [role="option"],
   [role="radio"],
   select,
   a[href] {
     cursor: pointer;
+  }
+
+  /* Text that may be in either direction, such as page titles, still lines up with the page. */
+  [dir="auto"] {
+    text-align: match-parent;
+    /* Chromium only knows the prefixed value; Firefox ignores it and keeps the standard one. */
+    text-align: -webkit-match-parent;
   }
 
   /* A thin scrollbar of known width, so scrolling lists can line their rows up with the content above them. */
@@ -167,4 +173,18 @@
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-muted-foreground);
   }
+}
+
+/*
+ * A scrolling area whose content lines up with the content above it: the end padding plus the 8px scrollbar,
+ * whose room is always kept, equals the start padding.
+ */
+@utility scroll-pane {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-inline-start: calc(var(--spacing) * 4);
+  padding-inline-end: calc(var(--spacing) * 2);
 }

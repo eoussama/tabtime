@@ -1,11 +1,13 @@
+import type { TRank } from "../i18n/format.ts";
 import type { TLanguageSetting, TLocale } from "../i18n/locales.ts";
 import type { TMessages } from "../i18n/messages/en.ts";
 
+import { THEMES } from "../constants/ui.constant.ts";
 import { formatMoment } from "../helpers/date.helper.ts";
 import { formatDuration } from "../helpers/duration.helper.ts";
 import { readPreference, writePreference } from "../helpers/preference.helper.ts";
 import { CATALOGS } from "../i18n/catalogs.ts";
-import { formatNumber } from "../i18n/format.ts";
+import { describeRank, formatNumber, formatUnit } from "../i18n/format.ts";
 import { getDirection, LOCALES, resolveLocale } from "../i18n/locales.ts";
 
 
@@ -14,16 +16,14 @@ import { getDirection, LOCALES, resolveLocale } from "../i18n/locales.ts";
  * @description
  * The theme setting
  */
-export type TThemeSetting = "light" | "dark" | "system";
+export type TThemeSetting = (typeof THEMES)[number];
 
-const THEMES = ["system", "light", "dark"] as const;
 const LANGUAGES = ["system", ...LOCALES] as const;
 const darkQuery = globalThis.matchMedia?.("(prefers-color-scheme: dark)");
 
 // Read synchronously from local storage, so the first frame already has the right theme and language.
 let theme = $state<TThemeSetting>(readPreference("theme", THEMES, "system"));
 let language = $state<TLanguageSetting>(readPreference("language", LANGUAGES, "system"));
-let systemDark = $state(darkQuery?.matches ?? false);
 
 /**
  * @description
@@ -40,7 +40,7 @@ function browserLanguages(): ReadonlyArray<string> {
  * Apply the theme to the page, with a class the dark variant of the styles follows
  */
 function applyTheme(): void {
-  const dark = theme === "dark" || (theme === "system" && systemDark);
+  const dark = theme === "dark" || (theme === "system" && Boolean(darkQuery?.matches));
   const root = document.documentElement;
 
   root.classList.toggle("dark", dark);
@@ -117,10 +117,7 @@ export function initSettings(): void {
   applyTheme();
   applyLanguage();
 
-  darkQuery?.addEventListener("change", (event) => {
-    systemDark = event.matches;
-    applyTheme();
-  });
+  darkQuery?.addEventListener("change", applyTheme);
 }
 
 /**
@@ -128,7 +125,8 @@ export function initSettings(): void {
  * Formatting in the current language
  */
 export const fmt = {
-  duration: (ms: number): string => formatDuration(ms, i18n.t.duration),
+  duration: (ms: number): string => formatDuration(ms, (value, unit) => formatUnit(value, unit, i18n.t.units, i18n.t.unitSeparator)),
   moment: (time: number, now: number): string => formatMoment(time, now, i18n.locale, i18n.t),
   number: (value: number): string => formatNumber(i18n.locale, value),
+  rank: (rank: number, count: number): TRank => describeRank(i18n.locale, rank, count, i18n.t.rankWords),
 };

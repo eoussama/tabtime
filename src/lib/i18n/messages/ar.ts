@@ -19,7 +19,8 @@ export const ar: TMessages = {
   settings: "الإعدادات",
   loadFailed: "تعذّر على Tab Time قراءة التبويبات. حاول فتح النافذة من جديد.",
 
-  duration: (value, unit) => `${value} ${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: " ",
   ago: duration => `منذ ${duration}`,
   today: time => `اليوم في ${time}`,
   yesterday: time => `أمس في ${time}`,
@@ -47,12 +48,7 @@ export const ar: TMessages = {
   tagPlaying: "قيد التشغيل",
   closeTab: "إغلاق التبويب",
   closeTabNamed: title => `إغلاق ${title}`,
-  hints: [
-    { key: "نقرة", text: "للتبديل" },
-    { key: "نقرة وسطى", text: "للإغلاق" },
-    { key: "/", text: "للبحث" },
-    { key: "↑ ↓", text: "للتنقل" },
-  ],
+  hints: { click: "نقرة", switch: "للتبديل", middleClick: "نقرة وسطى", close: "للإغلاق", search: "للبحث", move: "للتنقل" },
 
   currentTab: "التبويب الحالي",
   hoveredTab: "التبويب المحدد",
@@ -73,27 +69,13 @@ export const ar: TMessages = {
     few: "تمت زيارته # مرات",
     other: "تمت زيارته # مرة",
   })}، آخرها ${moment}`,
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "التبويب الوحيد", among: "المفتوح" };
-    }
-
-    const among = plural(L, count, {
-      two: "من أصل تبويبين",
-      few: "من أصل # تبويبات",
-      many: "من أصل # تبويبًا",
-      other: "من أصل # تبويب",
-    });
-
-    if (rank === 1) {
-      return { rank: "الأقدم", among };
-    }
-
-    if (rank === count) {
-      return { rank: "الأحدث", among };
-    }
-
-    return { rank: `الأقدم رقم ${formatNumber(L, rank)}`, among };
+  rankWords: {
+    only: "التبويب الوحيد",
+    onlyAmong: "المفتوح",
+    oldest: "الأقدم",
+    newest: "الأحدث",
+    among: { two: "من أصل تبويبين", few: "من أصل # تبويبات", many: "من أصل # تبويبًا", other: "من أصل # تبويب" },
+    nth: rank => `الأقدم رقم ${formatNumber(L, rank)}`,
   },
 
   closedNamed: title => `تم إغلاق «${title}»`,
@@ -111,7 +93,7 @@ export const ar: TMessages = {
     other: "نافذة بها # تبويب",
   }),
   closedWasOpen: duration => `ظل مفتوحًا ${duration}`,
-  reopen: "انقر لإعادة الفتح",
+  reopenNamed: name => `إعادة فتح ${name}`,
 
   statOpenTabs: "التبويبات المفتوحة",
   statWindows: count => plural(L, count, {
@@ -194,6 +176,6 @@ export const ar: TMessages = {
   linkIssue: "الإبلاغ عن مشكلة",
   linkPrivacy: "سياسة الخصوصية",
   linkLicense: "ترخيص MIT",
-  madeBy: author => `من إنشاء ${author}`,
+  madeBy: "من إنشاء {author}",
   translationsNote: "تُرجمت اللغات غير الإنجليزية بمساعدة آلية. هل وجدت خطأ؟ أبلغ عن مشكلة.",
 };

@@ -1,14 +1,14 @@
 import type { TNullable } from "@eoussama/core";
 import type { Browser } from "wxt/browser";
 
-import type { TMessage, TMessageResponse } from "../types/message.type.ts";
 import type { TClosedTab, TClosedView } from "../types/view.type.ts";
 
-import { isDefined, tryCatch } from "@eoussama/core";
+import { isDefined } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
 import { takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
 import { getSiteHost, isShowableIcon } from "../helpers/url.helper.ts";
+import { sendToBackground } from "./message.service.ts";
 import { readClosed } from "./storage.service.ts";
 
 
@@ -47,7 +47,7 @@ export async function loadClosed(): Promise<Array<TClosedView>> {
 
       if (session.tab?.sessionId && !session.tab.incognito) {
         const tab = toClosedTab(session.tab);
-        const record = tab.url ? takeClosed(records, tab.url, closedAt)?.record : null;
+        const record = tab.url ? takeClosed(records, tab.url, closedAt)?.item : null;
 
         return { kind: "tab", sessionId: session.tab.sessionId, closedAt, tab, openFor: record ? closedAt - record.openedAt : null };
       }
@@ -82,10 +82,7 @@ export async function findClosedTab(url: string): Promise<TNullable<string>> {
  * @returns True if it was reopened, false otherwise
  */
 export async function restoreSession(sessionId: string): Promise<boolean> {
-  const message: TMessage = { type: "restore-session", sessionId };
-  const [error, response] = await tryCatch<Error, TMessageResponse>(browser.runtime.sendMessage(message));
-
-  return !error && response?.ok === true;
+  return sendToBackground({ type: "restore-session", sessionId });
 }
 
 /**

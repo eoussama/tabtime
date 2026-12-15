@@ -28,7 +28,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       exclude: [
-        // Vendored shadcn-svelte components, kept as the CLI writes them.
+        // Vendored shadcn-svelte components; the end-to-end tests exercise them.
         "src/lib/components/**",
         // Type declarations only.
         "src/lib/types/**",

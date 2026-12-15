@@ -19,7 +19,8 @@ export const it: TMessages = {
   settings: "Impostazioni",
   loadFailed: "Tab Time non è riuscito a leggere le tue schede. Prova a riaprire la finestra.",
 
-  duration: (value, unit) => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: duration => `${duration} fa`,
   today: time => `oggi alle ${time}`,
   yesterday: time => `ieri alle ${time}`,
@@ -41,12 +42,7 @@ export const it: TMessages = {
   tagPlaying: "In riproduzione",
   closeTab: "Chiudi scheda",
   closeTabNamed: title => `Chiudi ${title}`,
-  hints: [
-    { key: "Clic", text: "per passare" },
-    { key: "Clic centrale", text: "per chiudere" },
-    { key: "/", text: "per cercare" },
-    { key: "↑ ↓", text: "per spostarti" },
-  ],
+  hints: { click: "Clic", switch: "per passare", middleClick: "Clic centrale", close: "per chiudere", search: "per cercare", move: "per spostarti" },
 
   currentTab: "Scheda attuale",
   hoveredTab: "Scheda evidenziata",
@@ -57,23 +53,7 @@ export const it: TMessages = {
   notVisited: "Non ancora visitata",
   visited: count => plural(L, count, { one: "Visitata una volta", other: "Visitata # volte" }),
   visitedLast: (count, moment) => plural(L, count, { one: `Visitata una volta, ${moment}`, other: `Visitata # volte, l'ultima ${moment}` }),
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "Unica scheda", among: "aperta" };
-    }
-
-    const among = plural(L, count, { other: "su # schede" });
-
-    if (rank === 1) {
-      return { rank: "La più vecchia", among };
-    }
-
-    if (rank === count) {
-      return { rank: "La più recente", among };
-    }
-
-    return { rank: `${rank}ª più vecchia`, among };
-  },
+  rankWords: { only: "Unica scheda", onlyAmong: "aperta", oldest: "La più vecchia", newest: "La più recente", among: { other: "su # schede" }, nth: rank => `${rank}ª più vecchia` },
 
   closedNamed: title => `«${title}» chiusa`,
   undo: "Annulla",
@@ -84,7 +64,7 @@ export const it: TMessages = {
   closedFailed: "Impossibile caricare le schede chiuse di recente.",
   closedWindow: count => plural(L, count, { one: "Finestra con # scheda", other: "Finestra con # schede" }),
   closedWasOpen: duration => `È rimasta aperta ${duration}`,
-  reopen: "Fai clic per riaprire",
+  reopenNamed: name => `Riapri ${name}`,
 
   statOpenTabs: "Schede aperte",
   statWindows: count => plural(L, count, { one: "in # finestra", other: "in # finestre" }),
@@ -132,6 +112,6 @@ export const it: TMessages = {
   linkIssue: "Segnala un problema",
   linkPrivacy: "Informativa sulla privacy",
   linkLicense: "Licenza MIT",
-  madeBy: author => `Creato da ${author}`,
+  madeBy: "Creato da {author}",
   translationsNote: "Le traduzioni diverse dall'inglese sono state fatte con l'aiuto di una macchina. Hai trovato un errore? Segnala un problema.",
 };

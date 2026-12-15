@@ -46,6 +46,19 @@ export function getSiteHost(url: TUnsafe<string>): TNullable<string> {
 
 /**
  * @description
+ * Get the name to show for a tab: its title, else its URL, else a fallback such as "New tab"
+ *
+ * @param title - The tab title
+ * @param url - The tab URL
+ * @param fallback - The name for a tab with neither
+ * @returns The name to show
+ */
+export function getTitle(title: string, url: string, fallback: string): string {
+  return title || url || fallback;
+}
+
+/**
+ * @description
  * Get a short, readable form of a URL, for display
  *
  * @example

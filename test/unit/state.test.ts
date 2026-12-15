@@ -11,10 +11,16 @@ type TListener = (event: { matches: boolean }) => void;
  */
 function mockSystemDark(matches: boolean): { change: (next: boolean) => void } {
   const listeners: Array<TListener> = [];
+  const query = { matches, addEventListener: (_: string, listener: TListener) => listeners.push(listener) };
 
-  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches, addEventListener: (_: string, listener: TListener) => listeners.push(listener) })));
+  vi.stubGlobal("matchMedia", vi.fn(() => query));
 
-  return { change: next => listeners.forEach(listener => listener({ matches: next })) };
+  return {
+    change: (next) => {
+      query.matches = next;
+      listeners.forEach(listener => listener({ matches: next }));
+    },
+  };
 }
 
 async function load() {
@@ -87,6 +93,7 @@ describe("settings", () => {
     expect(fmt.duration(2 * 60 * 60 * 1000)).toBe("2h");
     expect(fmt.number(12345)).toBe((12345).toLocaleString("fr"));
     expect(fmt.moment(Date.now(), Date.now())).toMatch(/^aujourd'hui à /);
+    expect(fmt.rank(2, 5)).toEqual({ rank: "2e plus ancien", among: "sur 5 onglets" });
   });
 
   it("ignores invalid saved values", async () => {

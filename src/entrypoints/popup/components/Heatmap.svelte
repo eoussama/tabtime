@@ -7,6 +7,7 @@
   import { HEATMAP_WEEKS } from "@/lib/constants/tracking.constant";
   import { toDayKey } from "@/lib/helpers/date.helper";
   import { buildHeatmap } from "@/lib/helpers/heatmap.helper";
+  import { getDateFormat } from "@/lib/i18n/format";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
 
@@ -33,19 +34,15 @@
   const heatmap = $derived.by(() => {
     const [year = 0, month = 1, day = 1] = today.split("-").map(Number);
 
-    // About one week column per character, so longer month names (French, Arabic…) get more room and never overlap.
-    const format = new Intl.DateTimeFormat(i18n.locale, { month: "short" });
-    const longest = Math.max(...Array.from({ length: 12 }, (_, index) => format.format(new Date(2026, index, 15)).length));
-
-    return buildHeatmap(days, new Date(year, month - 1, day), HEATMAP_WEEKS, i18n.locale, Math.max(4, longest + 1));
+    return buildHeatmap(days, new Date(year, month - 1, day), HEATMAP_WEEKS, i18n.locale);
   });
 
   const cells = $derived(heatmap.weeks.flat());
   const t = $derived(i18n.t);
-  const dayFormat = $derived(new Intl.DateTimeFormat(i18n.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }));
+  const dayFormat = $derived(getDateFormat(i18n.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }));
 
   // Monday, Wednesday and Friday, named in the user's language. December 14, 2026 is a Monday.
-  const weekdays = $derived([14, 16, 18].map(day => new Intl.DateTimeFormat(i18n.locale, { weekday: "short" }).format(new Date(2026, 11, day))));
+  const weekdays = $derived([14, 16, 18].map(day => getDateFormat(i18n.locale, { weekday: "short" }).format(new Date(2026, 11, day))));
 
   let hovered = $state<TNullable<THeatmapCell>>(null);
 
@@ -92,14 +89,14 @@
 
   <div class="heat-grid" role="img" aria-label={t.heatmapLabel(heatmap.counts.visits, heatmap.counts.opened, heatmap.activeDays)} {onpointerover} onpointerleave={() => (hovered = null)}>
     {#each cells as cell, index (cell.key)}
-      <i class="heat-cell {LEVELS[cell.level]}" class:future={cell.future} class:hovered={hovered?.key === cell.key} data-index={index}></i>
+      <i class="heat-cell {LEVELS[cell.level]}" class:future={cell.future} data-index={index}></i>
     {/each}
   </div>
 </div>
 
 <p class="mt-2 flex h-5 items-center justify-between gap-2 text-xs text-muted-foreground">
   {#if hovered}
-    <span class="truncate"><strong class="font-medium text-foreground">{dayFormat.format(hovered.date)}:</strong> {describe(hovered)}</span>
+    <span class="truncate"><strong class="font-medium text-foreground">{dayFormat.format(hovered.date)}</strong> · {describe(hovered)}</span>
   {:else if heatmap.total > 0}
     <span class="truncate">{t.heatmapHint}</span>
     <span class="flex flex-none items-center gap-0.5 text-[11px]" aria-hidden="true">
@@ -166,7 +163,7 @@
     visibility: hidden;
   }
 
-  .hovered {
+  .heat-grid .heat-cell:hover {
     outline: 1.5px solid var(--color-foreground);
     outline-offset: 0.5px;
   }

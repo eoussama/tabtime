@@ -19,7 +19,8 @@ export const fr: TMessages = {
   settings: "Paramètres",
   loadFailed: "Tab Time n'a pas pu lire vos onglets. Essayez de rouvrir la fenêtre.",
 
-  duration: (value, unit) => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: duration => `il y a ${duration}`,
   today: time => `aujourd'hui à ${time}`,
   yesterday: time => `hier à ${time}`,
@@ -41,12 +42,7 @@ export const fr: TMessages = {
   tagPlaying: "Lecture",
   closeTab: "Fermer l'onglet",
   closeTabNamed: title => `Fermer ${title}`,
-  hints: [
-    { key: "Clic", text: "pour basculer" },
-    { key: "Clic molette", text: "pour fermer" },
-    { key: "/", text: "pour chercher" },
-    { key: "↑ ↓", text: "pour naviguer" },
-  ],
+  hints: { click: "Clic", switch: "pour basculer", middleClick: "Clic molette", close: "pour fermer", search: "pour chercher", move: "pour naviguer" },
 
   currentTab: "Onglet actuel",
   hoveredTab: "Onglet survolé",
@@ -57,23 +53,7 @@ export const fr: TMessages = {
   notVisited: "Pas encore visité",
   visited: count => plural(L, count, { one: "Visité une fois", other: "Visité # fois" }),
   visitedLast: (count, moment) => plural(L, count, { one: `Visité une fois, ${moment}`, other: `Visité # fois, dernière fois ${moment}` }),
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "Seul onglet", among: "ouvert" };
-    }
-
-    const among = plural(L, count, { other: "sur # onglets" });
-
-    if (rank === 1) {
-      return { rank: "Le plus ancien", among };
-    }
-
-    if (rank === count) {
-      return { rank: "Le plus récent", among };
-    }
-
-    return { rank: `${rank}e plus ancien`, among };
-  },
+  rankWords: { only: "Seul onglet", onlyAmong: "ouvert", oldest: "Le plus ancien", newest: "Le plus récent", among: { other: "sur # onglets" }, nth: rank => `${rank}e plus ancien` },
 
   closedNamed: title => `« ${title} » fermé`,
   undo: "Annuler",
@@ -84,7 +64,7 @@ export const fr: TMessages = {
   closedFailed: "Impossible de charger les onglets fermés récemment.",
   closedWindow: count => plural(L, count, { one: "Fenêtre avec # onglet", other: "Fenêtre avec # onglets" }),
   closedWasOpen: duration => `Ouvert pendant ${duration}`,
-  reopen: "Cliquez pour rouvrir",
+  reopenNamed: name => `Rouvrir ${name}`,
 
   statOpenTabs: "Onglets ouverts",
   statWindows: count => plural(L, count, { one: "dans # fenêtre", other: "dans # fenêtres" }),
@@ -132,6 +112,6 @@ export const fr: TMessages = {
   linkIssue: "Signaler un problème",
   linkPrivacy: "Politique de confidentialité",
   linkLicense: "Licence MIT",
-  madeBy: author => `Créé par ${author}`,
+  madeBy: "Créé par {author}",
   translationsNote: "Les traductions autres que l'anglais ont été faites avec l'aide d'une machine. Une erreur ? Signalez un problème.",
 };

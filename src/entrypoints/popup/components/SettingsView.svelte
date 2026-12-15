@@ -25,6 +25,9 @@
   const version = browser.runtime.getManifest().version;
   const t = $derived(i18n.t);
 
+  // The sentence around the author link, wherever the language puts the name.
+  const madeBy = $derived(t.madeBy.split("{author}"));
+
   const themes = $derived([
     { value: "light", label: t.themeLight, icon: SunIcon },
     { value: "dark", label: t.themeDark, icon: MoonIcon },
@@ -51,7 +54,7 @@
   }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain ps-4 pe-2 pt-3 pb-4 [scrollbar-gutter:stable]">
+<div class="flex flex-col gap-3 scroll-pane pt-3 pb-4">
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="appearance-title">
     <h2 id="appearance-title" class="mb-3 text-sm font-medium">{t.appearance}</h2>
 
@@ -123,7 +126,7 @@
     </ul>
 
     <p class="mt-3 text-xs text-muted-foreground">
-      {t.madeBy("")}<a href="https://github.com/{AUTHOR}" target="_blank" rel="noreferrer" class="font-medium text-foreground hover:underline">{AUTHOR}</a>
+      {madeBy[0]}<a href="https://github.com/{AUTHOR}" target="_blank" rel="noreferrer" class="font-medium text-foreground hover:underline">{AUTHOR}</a>{madeBy[1]}
     </p>
 
     {#if i18n.locale !== "en"}

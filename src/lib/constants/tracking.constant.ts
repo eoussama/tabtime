@@ -1,15 +1,19 @@
+import { DAY, MINUTE, SECOND } from "./time.constant.ts";
+
+
+
 /**
  * @description
  * How long a record that lost its tab can be taken back by a restored tab, in milliseconds.
  * Counted from when the record lost its tab, or from the start of the browser session, whichever is later.
  */
-export const ORPHAN_TTL = 10 * 60 * 1000;
+export const ORPHAN_TTL = 10 * MINUTE;
 
 /**
  * @description
  * How long the record of a closed tab is kept, so reopening it brings back its age, in milliseconds
  */
-export const CLOSED_TTL = 24 * 60 * 60 * 1000;
+export const CLOSED_TTL = DAY;
 
 /**
  * @description
@@ -22,7 +26,7 @@ export const CLOSED_LIMIT = 25;
  * How long after the browser starts tab activations are ignored, in milliseconds.
  * The browser activates a restored tab on its own, which is not a visit.
  */
-export const STARTUP_GRACE = 5 * 1000;
+export const STARTUP_GRACE = 5 * SECOND;
 
 /**
  * @description

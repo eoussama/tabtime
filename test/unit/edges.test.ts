@@ -8,9 +8,11 @@ import { takeClosed } from "../../src/lib/helpers/closed.helper.ts";
 import { formatMoment } from "../../src/lib/helpers/date.helper.ts";
 import { reconcileTabs } from "../../src/lib/helpers/reconcile.helper.ts";
 import { searchTabs } from "../../src/lib/helpers/search.helper.ts";
-import { getDisplayUrl, getSiteHost, isShowableIcon, isStorableIcon } from "../../src/lib/helpers/url.helper.ts";
+import { getDisplayUrl, getSiteHost, getTitle, isShowableIcon, isStorableIcon } from "../../src/lib/helpers/url.helper.ts";
 import { CATALOGS } from "../../src/lib/i18n/catalogs.ts";
+import { describeRank } from "../../src/lib/i18n/format.ts";
 import { LOCALES } from "../../src/lib/i18n/locales.ts";
+import { en } from "../../src/lib/i18n/messages/en.ts";
 
 
 
@@ -19,10 +21,10 @@ describe("formatMoment in English", () => {
   const at = (month: number, day: number, year = 2026) => new Date(year, month, day, 9, 5).getTime();
 
   it("names today and yesterday, and dates other days", () => {
-    expect(formatMoment(at(11, 15), now)).toMatch(/^today at 9:05/);
-    expect(formatMoment(at(11, 14), now)).toMatch(/^yesterday at 9:05/);
-    expect(formatMoment(at(11, 9), now)).toMatch(/^Wed, Dec 9 at 9:05/);
-    expect(formatMoment(at(11, 9, 2025), now)).toMatch(/2025 at 9:05/);
+    expect(formatMoment(at(11, 15), now, "en", en)).toMatch(/^today at 9:05/);
+    expect(formatMoment(at(11, 14), now, "en", en)).toMatch(/^yesterday at 9:05/);
+    expect(formatMoment(at(11, 9), now, "en", en)).toMatch(/^Wed, Dec 9 at 9:05/);
+    expect(formatMoment(at(11, 9, 2025), now, "en", en)).toMatch(/2025 at 9:05/);
   });
 });
 
@@ -35,8 +37,8 @@ describe("small helpers", () => {
   it("prefers the closed record closest in time when several match", () => {
     const record = (closedAt: number): TClosedRecord => ({ url: "https://a.com/", index: 0, openedAt: 0, estimated: false, visits: 0, lastVisitedAt: null, closedAt });
 
-    expect(takeClosed([record(100_000), record(101_000)], "https://a.com/", 100_500)?.record.closedAt).toBe(100_000);
-    expect(takeClosed([record(100_000), record(100_400)], "https://a.com/", 100_500)?.record.closedAt).toBe(100_400);
+    expect(takeClosed([record(100_000), record(101_000)], "https://a.com/", 100_500)?.item.closedAt).toBe(100_000);
+    expect(takeClosed([record(100_000), record(100_400)], "https://a.com/", 100_500)?.item.closedAt).toBe(100_400);
   });
 
   it("shortens unusual URLs and filters icons", () => {
@@ -86,6 +88,12 @@ describe("more edges", () => {
     expect(reconcileTabs({ ...input, orphans: [{ ...record("https://b.com/", 0), orphanedAt: -1e9 }], sessionStartedAt: -1e9 }).changed).toBe(true);
   });
 
+  it("names a tab by its title, else its URL, else a fallback", () => {
+    expect(getTitle("Inbox", "https://a.com/", "New tab")).toBe("Inbox");
+    expect(getTitle("", "https://a.com/", "New tab")).toBe("https://a.com/");
+    expect(getTitle("", "", "New tab")).toBe("New tab");
+  });
+
   it("finds no site for a host that is only www", () => {
     expect(getSiteHost("https://www./")).toBeNull();
   });
@@ -101,7 +109,6 @@ describe("searchTabs sorting", () => {
     favicon: null,
     pinned: false,
     audible: false,
-    active: false,
     openedAt,
     estimated: false,
     visits,
@@ -121,7 +128,7 @@ describe("searchTabs sorting", () => {
 
 describe("ranks in every language", () => {
   it.each(LOCALES)("%s describes the only, oldest, newest and middle tabs", (locale) => {
-    const { rank } = CATALOGS[locale];
+    const rank = (position: number, count: number) => describeRank(locale, position, count, CATALOGS[locale].rankWords);
     const results = [rank(1, 1), rank(1, 5), rank(5, 5), rank(3, 5)];
 
     expect(new Set(results.map(result => result.rank)).size).toBe(4);

@@ -11,7 +11,49 @@ export type TPluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { othe
  */
 export type TDurationUnit = "s" | "m" | "h" | "d" | "y";
 
+/**
+ * @description
+ * The words a language uses to place a tab among the others, from the oldest
+ */
+export type TRankWords = {
+  only: string;
+  onlyAmong: string;
+  oldest: string;
+  newest: string;
+  among: TPluralForms;
+  nth: (rank: number) => string;
+};
+
+/**
+ * @description
+ * Where a tab ranks among open tabs, in words
+ */
+export type TRank = { rank: string; among: string };
+
+// Intl objects are slow to create and fast to reuse, so each is built once per language and options.
 const pluralRules = new Map<string, Intl.PluralRules>();
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * @description
+ * Get a date formatter, built once for each language and set of options
+ *
+ * @param locale - The language
+ * @param options - The formatting options
+ * @returns The formatter
+ */
+export function getDateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let format = dateFormats.get(key);
+
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options);
+    dateFormats.set(key, format);
+  }
+
+  return format;
+}
 
 /**
  * @description
@@ -22,7 +64,14 @@ const pluralRules = new Map<string, Intl.PluralRules>();
  * @returns The formatted number
  */
 export function formatNumber(locale: string, value: number): string {
-  return value.toLocaleString(locale);
+  let format = numberFormats.get(locale);
+
+  if (!format) {
+    format = new Intl.NumberFormat(locale);
+    numberFormats.set(locale, format);
+  }
+
+  return format.format(value);
 }
 
 /**
@@ -48,4 +97,45 @@ export function plural(locale: string, count: number, forms: TPluralForms): stri
   const template = forms[rules.select(count)] ?? forms.other;
 
   return template.replaceAll("#", formatNumber(locale, count));
+}
+
+/**
+ * @description
+ * Describe where a tab ranks among open tabs, from the oldest
+ *
+ * @example
+ * describeRank("en", 3, 14, en.rankWords); // { rank: "3rd oldest", among: "of 14 tabs" }
+ *
+ * @param locale - The language
+ * @param rank - The position of the tab from the oldest, starting at 1
+ * @param count - The number of open tabs
+ * @param words - The words of the language
+ * @returns The rank and what it is among
+ */
+export function describeRank(locale: string, rank: number, count: number, words: TRankWords): TRank {
+  if (count <= 1) {
+    return { rank: words.only, among: words.onlyAmong };
+  }
+
+  const among = plural(locale, count, words.among);
+
+  if (rank === 1) {
+    return { rank: words.oldest, among };
+  }
+
+  return { rank: rank === count ? words.newest : words.nth(rank), among };
+}
+
+/**
+ * @description
+ * Write a value with a duration unit, the way a language abbreviates it
+ *
+ * @param value - The value
+ * @param unit - The unit
+ * @param units - The language's abbreviations
+ * @param separator - What goes between the value and the unit
+ * @returns The value and its unit
+ */
+export function formatUnit(value: number, unit: TDurationUnit, units: Record<TDurationUnit, string>, separator: string): string {
+  return `${value}${separator}${units[unit]}`;
 }

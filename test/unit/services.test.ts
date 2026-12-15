@@ -4,17 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
 
 import { findClosedTab, loadClosed, restoreSession, watchClosed } from "../../src/lib/services/sessions.service.ts";
-import { clearActivity, closeTab, loadSnapshot, switchToTab, watchStorage } from "../../src/lib/services/snapshot.service.ts";
+import { clearActivity, closeTab, loadActivity, loadSnapshot, switchToTab, watchStorage } from "../../src/lib/services/snapshot.service.ts";
 import { readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "../../src/lib/services/storage.service.ts";
 import { fakeEvent } from "./fake-event.ts";
+import { browserTab as tab } from "./fakes.ts";
 
 
 
 const HOUR = 60 * 60 * 1000;
 
-function tab(id: number | undefined, url: string, extra: Partial<Browser.tabs.Tab> = {}): Browser.tabs.Tab {
-  return { id, index: 0, url, windowId: 1, incognito: false, active: false, pinned: false, highlighted: false, discarded: false, autoDiscardable: true, frozen: false, groupId: -1, selected: false, ...extra } as Browser.tabs.Tab;
-}
 
 function view(id: number, url: string) {
   return { id, windowId: 3, title: "", url, host: null, favicon: null, pinned: false, audible: false, active: false, openedAt: 0, estimated: false, visits: 0, lastVisitedAt: null };
@@ -83,7 +81,7 @@ describe("snapshot service", () => {
     expect(snapshot.currentTabId).toBe(1);
     expect(snapshot.tabs.map(entry => entry.id)).toEqual([1, 2, 3]);
     expect(snapshot.tabs[0]).toEqual(expect.objectContaining({ title: "A", host: "a.com", favicon: "https://a.com/i.png", audible: true, visits: 4, estimated: false }));
-    expect(snapshot.tabs[1]).toEqual(expect.objectContaining({ title: "https://b.com/", url: "https://b.com/", favicon: null, audible: false, estimated: true, lastVisitedAt: now - HOUR }));
+    expect(snapshot.tabs[1]).toEqual(expect.objectContaining({ title: "", url: "https://b.com/", favicon: null, audible: false, estimated: true, lastVisitedAt: now - HOUR }));
     expect(snapshot.tabs[2]).toEqual(expect.objectContaining({ title: "", lastVisitedAt: null }));
   });
 
@@ -128,13 +126,20 @@ describe("snapshot service", () => {
     expect(send).toHaveBeenCalledWith({ type: "clear-activity" });
   });
 
-  it("watches local storage only, until stopped", async () => {
+  it("loads the activity and the sites separately from the tabs", async () => {
+    await browser.storage.local.set({ "tabs": {}, "activity": { "2026-01-01": { opened: 1, visits: 0 } }, "site:a.com": { host: "a.com" } });
+
+    expect(await loadActivity()).toEqual({ activity: { "2026-01-01": { opened: 1, visits: 0 } }, sites: [{ host: "a.com" }] });
+  });
+
+  it("watches local storage only, with the keys that changed, until stopped", async () => {
     const callback = vi.fn();
     const stop = watchStorage(callback);
 
     await browser.storage.local.set({ a: 1 });
     await browser.storage.session.set({ b: 1 });
     expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith(["a"]);
 
     stop();
     await browser.storage.local.set({ a: 2 });

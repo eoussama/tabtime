@@ -8,7 +8,7 @@
   {#if toast.current}
     {#key toast.current.id}
       <div class="pointer-events-auto flex max-w-full animate-in items-center gap-3 rounded-lg border bg-popover py-1.5 ps-3 pe-1.5 text-popover-foreground shadow-lg fade-in-0 slide-in-from-bottom-2">
-        <span class="min-w-0 truncate rtl:text-right" dir="auto">{toast.current.message}</span>
+        <span class="min-w-0 truncate" dir="auto">{toast.current.message}</span>
         {#if toast.current.action}
           <Button variant="secondary" size="sm" onclick={() => toast.act()}>
             {toast.current.action.label}

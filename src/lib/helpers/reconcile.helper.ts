@@ -1,8 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TLiveTab, TOrphan, TTabRecord, TTabRecords } from "../types/tab.type.ts";
+import type { TTaken } from "./closest.helper.ts";
 
 import { ORPHAN_TTL } from "../constants/tracking.constant.ts";
+import { takeClosest } from "./closest.helper.ts";
 
 
 
@@ -157,32 +159,12 @@ export function isBlankPage(url: string): boolean {
  * @param index - The tab position in its window
  * @returns The matching orphan and the remaining ones, or null when none matches
  */
-export function takeOrphan(orphans: Array<TOrphan>, url: string, index: number): TNullable<{ orphan: TOrphan; rest: Array<TOrphan> }> {
+export function takeOrphan(orphans: Array<TOrphan>, url: string, index: number): TNullable<TTaken<TOrphan>> {
   if (!url || isBlankPage(url)) {
     return null;
   }
 
-  let best = -1;
-
-  orphans.forEach((orphan, position) => {
-    if (orphan.url !== url) {
-      return;
-    }
-
-    const current = orphans[best];
-
-    if (!current || Math.abs(orphan.index - index) < Math.abs(current.index - index)) {
-      best = position;
-    }
-  });
-
-  const orphan = orphans[best];
-
-  if (!orphan) {
-    return null;
-  }
-
-  return { orphan, rest: orphans.filter((_, position) => position !== best) };
+  return takeClosest(orphans, orphan => orphan.url === url, orphan => Math.abs(orphan.index - index));
 }
 
 /**
@@ -264,7 +246,7 @@ export function reconcileTabs(input: TReconcileInput): TReconcileResult {
 
     if (taken) {
       pool = taken.rest;
-      next[String(tab.id)] = fromOrphan(taken.orphan, tab.index);
+      next[String(tab.id)] = fromOrphan(taken.item, tab.index);
     }
     else {
       next[String(tab.id)] = estimateRecord(tab, now);

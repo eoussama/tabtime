@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TTabView } from "@/lib/types/view.type";
 
+  import { getTitle } from "@/lib/helpers/url.helper";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
   import { cn } from "@/lib/utils";
 
@@ -19,7 +20,7 @@
   const { tab, current, rank, count, now }: TProps = $props();
 
   const t = $derived(i18n.t);
-  const position = $derived(t.rank(rank, count));
+  const position = $derived(fmt.rank(rank, count));
 
   // An estimated open time is the latest the tab can have been opened, since it was already open then.
   const opened = $derived(tab.estimated ? t.openedBefore(fmt.moment(tab.openedAt, now)) : t.opened(fmt.moment(tab.openedAt, now)));
@@ -39,8 +40,8 @@
   aria-label={current ? t.currentTab : t.hoveredTab}
 >
   <div class="flex h-5 items-center gap-2">
-    <Favicon src={tab.favicon} label={tab.host ?? tab.title} />
-    <span class="min-w-0 flex-1 truncate font-medium rtl:text-right" dir="auto">{tab.title || t.newTab}</span>
+    <Favicon src={tab.favicon} label={tab.host ?? getTitle(tab.title, tab.url, t.newTab)} />
+    <span class="min-w-0 flex-1 truncate font-medium" dir="auto">{getTitle(tab.title, tab.url, t.newTab)}</span>
     {#if current}
       <span class="flex-none rounded-md bg-brand-soft px-1.5 text-xs leading-5 font-medium text-brand-text">{t.currentTab}</span>
     {/if}

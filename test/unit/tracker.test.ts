@@ -7,6 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { toDayKey } from "../../src/lib/helpers/date.helper.ts";
 import { settled, startTracker } from "../../src/lib/services/tracker.service.ts";
 import { fakeEvent } from "./fake-event.ts";
+import { browserTab as tab } from "./fakes.ts";
 
 
 
@@ -17,9 +18,6 @@ type TStored = Record<string, any>;
 
 const stored = async (): Promise<TStored> => browser.storage.local.get(null);
 
-function tab(id: number, url: string, extra: Partial<Browser.tabs.Tab> = {}): Browser.tabs.Tab {
-  return { id, index: 0, url, windowId: 1, incognito: false, active: false, pinned: false, highlighted: false, discarded: false, autoDiscardable: true, frozen: false, groupId: -1, selected: false, ...extra } as Browser.tabs.Tab;
-}
 
 /**
  * @param root0

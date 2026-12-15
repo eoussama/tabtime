@@ -1,5 +1,7 @@
 import type { TDayKey } from "../types/activity.type.ts";
 
+import { getDateFormat } from "../i18n/format.ts";
+
 
 
 /**
@@ -61,29 +63,23 @@ export type TMomentWords = {
   onDay: (day: string, time: string) => string;
 };
 
-const ENGLISH: TMomentWords = {
-  today: time => `today at ${time}`,
-  yesterday: time => `yesterday at ${time}`,
-  onDay: (day, time) => `${day} at ${time}`,
-};
-
 /**
  * @description
  * Describe when something happened, relative to today
  *
  * @example
- * formatMoment(Date.now(), Date.now()); // "today at 10:24 AM"
+ * formatMoment(Date.now(), Date.now(), "en", en); // "today at 10:24 AM"
  *
  * @param time - The time to describe, in milliseconds since the epoch
  * @param now - The current time in milliseconds since the epoch
  * @param locale - The language to format dates and times in
- * @param words - The words for today, yesterday and other days, English by default
+ * @param words - The words for today, yesterday and other days, in that language
  * @returns The description
  */
-export function formatMoment(time: number, now: number, locale = "en", words: TMomentWords = ENGLISH): string {
+export function formatMoment(time: number, now: number, locale: string, words: TMomentWords): string {
   const date = new Date(time);
   const today = new Date(now);
-  const clock = date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  const clock = getDateFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
   const dayKey = toDayKey(date);
 
   if (dayKey === toDayKey(today)) {
@@ -95,12 +91,7 @@ export function formatMoment(time: number, now: number, locale = "en", words: TM
   }
 
   const sameYear = date.getFullYear() === today.getFullYear();
-  const day = date.toLocaleDateString(locale, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  const day = getDateFormat(locale, { weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
 
   return words.onDay(day, clock);
 }

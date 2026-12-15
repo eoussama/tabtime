@@ -19,7 +19,8 @@ export const ptBR: TMessages = {
   settings: "Configurações",
   loadFailed: "O Tab Time não conseguiu ler suas abas. Tente abrir a janela de novo.",
 
-  duration: (value, unit) => `${value}${UNITS[unit]}`,
+  units: UNITS,
+  unitSeparator: "",
   ago: duration => `há ${duration}`,
   today: time => `hoje às ${time}`,
   yesterday: time => `ontem às ${time}`,
@@ -41,12 +42,7 @@ export const ptBR: TMessages = {
   tagPlaying: "Tocando",
   closeTab: "Fechar aba",
   closeTabNamed: title => `Fechar ${title}`,
-  hints: [
-    { key: "Clique", text: "para alternar" },
-    { key: "Clique do meio", text: "para fechar" },
-    { key: "/", text: "para pesquisar" },
-    { key: "↑ ↓", text: "para navegar" },
-  ],
+  hints: { click: "Clique", switch: "para alternar", middleClick: "Clique do meio", close: "para fechar", search: "para pesquisar", move: "para navegar" },
 
   currentTab: "Aba atual",
   hoveredTab: "Aba destacada",
@@ -57,23 +53,7 @@ export const ptBR: TMessages = {
   notVisited: "Ainda não visitada",
   visited: count => plural(L, count, { one: "Visitada uma vez", other: "Visitada # vezes" }),
   visitedLast: (count, moment) => plural(L, count, { one: `Visitada uma vez, ${moment}`, other: `Visitada # vezes, a última ${moment}` }),
-  rank: (rank, count) => {
-    if (count <= 1) {
-      return { rank: "Única aba", among: "aberta" };
-    }
-
-    const among = plural(L, count, { other: "de # abas" });
-
-    if (rank === 1) {
-      return { rank: "A mais antiga", among };
-    }
-
-    if (rank === count) {
-      return { rank: "A mais recente", among };
-    }
-
-    return { rank: `${rank}ª mais antiga`, among };
-  },
+  rankWords: { only: "Única aba", onlyAmong: "aberta", oldest: "A mais antiga", newest: "A mais recente", among: { other: "de # abas" }, nth: rank => `${rank}ª mais antiga` },
 
   closedNamed: title => `“${title}” fechada`,
   undo: "Desfazer",
@@ -84,7 +64,7 @@ export const ptBR: TMessages = {
   closedFailed: "Não foi possível carregar as abas fechadas recentemente.",
   closedWindow: count => plural(L, count, { one: "Janela com # aba", other: "Janela com # abas" }),
   closedWasOpen: duration => `Ficou aberta ${duration}`,
-  reopen: "Clique para reabrir",
+  reopenNamed: name => `Reabrir ${name}`,
 
   statOpenTabs: "Abas abertas",
   statWindows: count => plural(L, count, { one: "em # janela", other: "em # janelas" }),
@@ -132,6 +112,6 @@ export const ptBR: TMessages = {
   linkIssue: "Relatar um problema",
   linkPrivacy: "Política de privacidade",
   linkLicense: "Licença MIT",
-  madeBy: author => `Feito por ${author}`,
+  madeBy: "Feito por {author}",
   translationsNote: "As traduções além do inglês foram feitas com ajuda de máquina. Encontrou um erro? Relate um problema.",
 };

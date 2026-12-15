@@ -8,9 +8,10 @@ import { rememberClosed, takeClosed, toMilliseconds } from "../../src/lib/helper
 import { formatMoment } from "../../src/lib/helpers/date.helper.ts";
 import { formatDuration } from "../../src/lib/helpers/duration.helper.ts";
 import { CATALOGS } from "../../src/lib/i18n/catalogs.ts";
-import { plural } from "../../src/lib/i18n/format.ts";
+import { describeRank, plural } from "../../src/lib/i18n/format.ts";
 import { getDirection, LOCALES, matchLocale, resolveLocale } from "../../src/lib/i18n/locales.ts";
 import { en } from "../../src/lib/i18n/messages/en.ts";
+import { unitsOf } from "./fakes.ts";
 
 
 
@@ -18,7 +19,6 @@ const HOUR = 60 * 60 * 1000;
 
 // Sample arguments for every message that takes some.
 const SAMPLES: Record<string, Array<unknown>> = {
-  duration: [3, "h"],
   ago: ["5m"],
   today: ["9:05"],
   yesterday: ["9:05"],
@@ -30,7 +30,6 @@ const SAMPLES: Record<string, Array<unknown>> = {
   openedBefore: ["today at 9:05"],
   visited: [3],
   visitedLast: [3, "today at 9:05"],
-  rank: [3, 14],
   closedNamed: ["Inbox"],
   closedWindow: [3],
   closedWasOpen: ["3h"],
@@ -44,7 +43,7 @@ const SAMPLES: Record<string, Array<unknown>> = {
   privacyNote: [12],
   languageSystem: ["English"],
   version: ["0.1.0"],
-  madeBy: ["eoussama"],
+  reopenNamed: ["Inbox"],
 };
 
 describe("catalogs", () => {
@@ -53,15 +52,19 @@ describe("catalogs", () => {
       const messages = CATALOGS[locale];
 
       assert.deepEqual(Object.keys(messages).sort(), Object.keys(en).sort());
-      assert.equal(messages.hints.length, en.hints.length);
+      assert.deepEqual(Object.keys(messages.hints).sort(), Object.keys(en.hints).sort());
+      assert.ok(messages.madeBy.includes("{author}"), `${locale}.madeBy has no {author}`);
+
+      // Rank words hold plural forms with # placeholders, so they are checked through the ranks they produce.
+      const ranks = [[1, 1], [1, 5], [5, 5], [3, 5]].map(([rank, count]) => describeRank(locale, rank!, count!, messages.rankWords));
 
       for (const [key, value] of Object.entries(messages)) {
         const outputs = typeof value === "function"
           ? [JSON.stringify((value as (...args: Array<unknown>) => unknown)(...(SAMPLES[key] ?? [])))]
-          : [JSON.stringify(value)];
+          : [JSON.stringify(key === "rankWords" ? ranks : value)];
 
         for (const output of outputs) {
-          assert.ok(output && output !== "\"\"", `${locale}.${key} is empty`);
+          assert.ok(output && (output !== "\"\"" || key === "unitSeparator"), `${locale}.${key} is empty`);
           assert.ok(!output.includes("undefined"), `${locale}.${key} contains undefined`);
           assert.ok(!output.includes("#"), `${locale}.${key} left a # placeholder`);
         }
@@ -70,10 +73,12 @@ describe("catalogs", () => {
   }
 
   it("ranks tabs in English", () => {
-    assert.deepEqual(en.rank(1, 1), { rank: "Only tab", among: "open" });
-    assert.deepEqual(en.rank(1, 14), { rank: "Oldest", among: "of 14 tabs" });
-    assert.deepEqual(en.rank(14, 14), { rank: "Newest", among: "of 14 tabs" });
-    assert.deepEqual([2, 3, 4, 11, 12, 13, 21, 22].map(rank => en.rank(rank, 30).rank), ["2nd oldest", "3rd oldest", "4th oldest", "11th oldest", "12th oldest", "13th oldest", "21st oldest", "22nd oldest"]);
+    const rank = (position: number, count: number) => describeRank("en", position, count, en.rankWords);
+
+    assert.deepEqual(rank(1, 1), { rank: "Only tab", among: "open" });
+    assert.deepEqual(rank(1, 14), { rank: "Oldest", among: "of 14 tabs" });
+    assert.deepEqual(rank(14, 14), { rank: "Newest", among: "of 14 tabs" });
+    assert.deepEqual([2, 3, 4, 11, 12, 13, 21, 22].map(position => rank(position, 30).rank), ["2nd oldest", "3rd oldest", "4th oldest", "11th oldest", "12th oldest", "13th oldest", "21st oldest", "22nd oldest"]);
   });
 });
 
@@ -112,9 +117,9 @@ describe("localized formatting", () => {
   it("writes durations with each language's units", () => {
     const ms = 2 * 24 * HOUR + 5 * HOUR;
 
-    assert.equal(formatDuration(ms, CATALOGS.fr.duration), "2j 5h");
-    assert.equal(formatDuration(ms, CATALOGS.ar.duration), "2 ي 5 س");
-    assert.equal(formatDuration(3 * HOUR + 12 * 60 * 1000, CATALOGS.de.duration), "3h 12min");
+    assert.equal(formatDuration(ms, unitsOf("fr")), "2j 5h");
+    assert.equal(formatDuration(ms, unitsOf("ar")), "2 ي 5 س");
+    assert.equal(formatDuration(3 * HOUR + 12 * 60 * 1000, unitsOf("de")), "3h 12min");
   });
 
   it("describes moments with each language's words", () => {
@@ -144,7 +149,7 @@ describe("closed tabs", () => {
   it("finds a closed tab by URL and close time only", () => {
     const closed = [record("https://a.com/", 100_000), record("https://a.com/", 50_000), record("https://b.com/", 100_000)];
 
-    assert.equal(takeClosed(closed, "https://a.com/", 51_000)?.record.closedAt, 50_000);
+    assert.equal(takeClosed(closed, "https://a.com/", 51_000)?.item.closedAt, 50_000);
     assert.equal(takeClosed(closed, "https://a.com/", 60_000), null, "a close time far off never matches");
     assert.equal(takeClosed(closed, "https://c.com/", 100_000), null);
     assert.equal(takeClosed(closed, "https://b.com/", 100_000)?.rest.length, 2);

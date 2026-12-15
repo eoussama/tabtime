@@ -1,15 +1,18 @@
 <script lang="ts">
   import type { TNullable } from "@eoussama/core";
 
-  import type { TRanking, TSnapshot } from "@/lib/types/view.type";
+  import type { TActivityData, TRanking, TSnapshot } from "@/lib/types/view.type";
 
+  import { tryCatch } from "@eoussama/core";
   import XIcon from "@lucide/svelte/icons/x";
+  import { onMount } from "svelte";
 
   import { Button } from "@/lib/components/ui/button";
   import * as Tabs from "@/lib/components/ui/tabs";
+  import { RANKINGS } from "@/lib/constants/ui.constant";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
   import { median } from "@/lib/helpers/search.helper";
-  import { clearActivity } from "@/lib/services/snapshot.service";
+  import { clearActivity, loadActivity, watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
   import Heatmap from "./Heatmap.svelte";
@@ -20,28 +23,33 @@
   type TProps = {
     snapshot: TSnapshot;
     now: number;
-    onchange: () => void;
   };
 
-  const { snapshot, now, onchange }: TProps = $props();
+  const { snapshot, now }: TProps = $props();
 
-  const RANKINGS = ["visits", "opened"] as const;
-
-  let ranking = $state<TRanking>(readPreference("ranking", RANKINGS, "visits"));
+  let ranking = $state<TRanking>(readPreference("ranking", RANKINGS, RANKINGS[0]));
+  let data = $state.raw<TNullable<TActivityData>>(null);
   let site = $state<TNullable<string>>(null);
   let confirming = $state(false);
   let clearing = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const ages = $derived(snapshot.tabs.map(tab => now - tab.openedAt));
-  const oldest = $derived(ages.length > 0 ? Math.max(...ages) : 0);
-  const middle = $derived(median(ages));
+  // Ages only move with the clock, so the oldest and median open times are found once per refresh, not every second.
+  const openedTimes = $derived(snapshot.tabs.map(tab => tab.openedAt));
+  const earliest = $derived(openedTimes.length > 0 ? Math.min(...openedTimes) : now);
+  const middleOpenedAt = $derived(openedTimes.length > 0 ? median(openedTimes) : now);
   const windows = $derived(new Set(snapshot.tabs.map(tab => tab.windowId)).size);
   const t = $derived(i18n.t);
   const rankingLabels = $derived<Record<TRanking, string>>({ visits: t.rankVisits, opened: t.rankOpened });
 
-  const selectedSite = $derived(site ? snapshot.sites.find(entry => entry.host === site) : undefined);
-  const days = $derived(selectedSite?.days ?? snapshot.activity);
+  const stats = $derived([
+    { label: t.statOpenTabs, value: fmt.number(snapshot.tabs.length), hint: t.statWindows(windows) },
+    { label: t.statOldest, value: fmt.duration(now - earliest), hint: t.statOldestHint },
+    { label: t.statMedian, value: fmt.duration(now - middleOpenedAt), hint: t.statMedianHint },
+  ]);
+
+  const selectedSite = $derived(site ? data?.sites.find(entry => entry.host === site) : undefined);
+  const days = $derived(selectedSite?.days ?? data?.activity ?? {});
 
   // Favicons of open tabs, a fallback for sites that have none stored.
   const favicons = $derived.by(() => {
@@ -55,6 +63,18 @@
 
     return byHost;
   });
+
+  async function load(): Promise<void> {
+    const [error, next] = await tryCatch(loadActivity());
+
+    if (error) {
+      console.error("[Tab Time] loading activity failed:", error);
+
+      return;
+    }
+
+    data = next;
+  }
 
   function onRankingChange(next: string): void {
     writePreference("ranking", next);
@@ -79,27 +99,37 @@
     await clearActivity();
     clearing = false;
     site = null;
-    onchange();
   }
+
+  onMount(() => {
+    void load();
+
+    let pending: ReturnType<typeof setTimeout> | undefined;
+
+    // Only the activity and the sites matter here; tab records change far more often.
+    const stop = watchStorage((keys) => {
+      if (keys.some(key => key === "activity" || key.startsWith("site:"))) {
+        clearTimeout(pending);
+        pending = setTimeout(load, 120);
+      }
+    });
+
+    return () => {
+      clearTimeout(pending);
+      stop();
+    };
+  });
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain ps-4 pe-2 pt-3 pb-4 [scrollbar-gutter:stable]">
+<div class="flex flex-col gap-3 scroll-pane pt-3 pb-4">
   <section class="grid flex-none grid-cols-3 divide-x rounded-xl border bg-card shadow-xs rtl:divide-x-reverse" aria-label={t.statOpenTabs}>
-    <div class="flex min-w-0 flex-col px-3 py-2.5">
-      <span class="truncate text-xs text-muted-foreground">{t.statOpenTabs}</span>
-      <span class="text-lg font-semibold tabular-nums">{fmt.number(snapshot.tabs.length)}</span>
-      <span class="truncate text-xs text-muted-foreground">{t.statWindows(windows)}</span>
-    </div>
-    <div class="flex min-w-0 flex-col px-3 py-2.5">
-      <span class="truncate text-xs text-muted-foreground">{t.statOldest}</span>
-      <span class="text-lg font-semibold whitespace-nowrap tabular-nums">{fmt.duration(oldest)}</span>
-      <span class="truncate text-xs text-muted-foreground">{t.statOldestHint}</span>
-    </div>
-    <div class="flex min-w-0 flex-col px-3 py-2.5">
-      <span class="truncate text-xs text-muted-foreground">{t.statMedian}</span>
-      <span class="text-lg font-semibold whitespace-nowrap tabular-nums">{fmt.duration(middle)}</span>
-      <span class="truncate text-xs text-muted-foreground">{t.statMedianHint}</span>
-    </div>
+    {#each stats as stat (stat.label)}
+      <div class="flex min-w-0 flex-col px-3 py-2.5">
+        <span class="truncate text-xs text-muted-foreground">{stat.label}</span>
+        <span class="text-lg font-semibold whitespace-nowrap tabular-nums">{stat.value}</span>
+        <span class="truncate text-xs text-muted-foreground">{stat.hint}</span>
+      </div>
+    {/each}
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="heatmap-title">
@@ -125,12 +155,12 @@
           {/each}
         </Tabs.List>
       </div>
-      <SiteRanking sites={snapshot.sites} {ranking} selected={site} {favicons} onselect={toggleSite} />
+      <SiteRanking sites={data?.sites ?? []} {ranking} selected={site} {favicons} onselect={toggleSite} />
     </section>
   </Tabs.Root>
 
   <footer class="flex flex-none items-center justify-between gap-3 text-xs text-muted-foreground">
-    <span>{t.privacyNote(snapshot.sites.length)}</span>
+    <span>{t.privacyNote(data?.sites.length ?? 0)}</span>
     <Button class="flex-none" variant={confirming ? "destructive" : "outline"} size="sm" disabled={clearing} onclick={clear}>
       {confirming ? t.clearConfirm : t.clearActivity}
     </Button>
