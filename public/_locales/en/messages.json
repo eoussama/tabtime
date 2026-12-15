@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Tab Time",
+    "description": "Name of the extension; a brand name, not translated."
+  },
+  "extDescription": {
+    "message": "Your browser tabs' history and analytics.",
+    "description": "Description of the extension in the browser and store listings."
+  }
+}
