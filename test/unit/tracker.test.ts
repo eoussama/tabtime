@@ -40,11 +40,12 @@ async function send(message: unknown): Promise<unknown> {
   });
 }
 
-// The fake browser does not implement tab replacement.
-const onReplaced = fakeEvent<[number, number]>();
+// The fake browser does not implement tab replacement. A new one per test keeps listeners from piling up.
+let onReplaced = fakeEvent<[number, number]>();
 
 describe("startTracker", () => {
   beforeEach(() => {
+    onReplaced = fakeEvent<[number, number]>();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.spyOn(browser.tabs, "onReplaced", "get").mockReturnValue(onReplaced as unknown as typeof browser.tabs.onReplaced);
   });
@@ -88,6 +89,31 @@ describe("startTracker", () => {
       expect(Object.keys(data["site:mixed.com"].days)).toEqual([today]);
       expect(Object.keys(data["site:new.com"].days)).toEqual([today]);
     });
+  });
+
+  it("forgets tabs closed too long ago on every start", async () => {
+    const now = Date.now();
+    const closed = (closedAt: number) => ({ url: "https://a.com/", index: 0, openedAt: 0, estimated: false, visits: 0, lastVisitedAt: null, closedAt });
+
+    await browser.storage.local.set({ closed: [closed(now - HOUR), closed(now - 25 * HOUR)] });
+    await start();
+
+    expect((await stored()).closed).toEqual([closed(now - HOUR)]);
+  });
+
+  it("tries reading the session again after it failed", async () => {
+    await browser.storage.session.set({ sessionStartedAt: Date.now() - 10 * MINUTE });
+    vi.spyOn(browser.storage.session, "get").mockRejectedValueOnce(new Error("session storage is gone"));
+    startTracker();
+    await settled();
+
+    expect(console.error).toHaveBeenCalledWith("[Tab Time] reconcile failed:", expect.any(Error));
+
+    await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 0, openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } } });
+    await fakeBrowser.tabs.onActivated.trigger({ tabId: 1, windowId: 1 });
+    await settled();
+
+    expect((await stored()).tabs[1].visits).toBe(1);
   });
 
   describe("when a tab is created", () => {
@@ -302,7 +328,8 @@ describe("startTracker", () => {
 
       expect(data.tabs[900]).toBeUndefined();
       expect(data.tabs[replacement.id!]).toEqual(expect.objectContaining({ url: "https://b.com/", openedAt: 5 }));
-      expect(data["site:b.com"].opened).toBeGreaterThanOrEqual(1);
+      // Once when the new tab was created, and once when the record moved to it from another site.
+      expect(data["site:b.com"].opened).toBe(2);
     });
 
     it("keeps the old URL when the new tab cannot be read", async () => {
@@ -312,6 +339,16 @@ describe("startTracker", () => {
       await settled();
 
       expect((await stored()).tabs[777]).toEqual(expect.objectContaining({ url: "https://a.com/", index: 2 }));
+    });
+
+    it("keeps the old URL when the new tab has none yet", async () => {
+      await start();
+      await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 2, openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } } });
+      vi.spyOn(browser.tabs, "get").mockResolvedValue(tab(778, "", { index: 4 }) as never);
+      await onReplaced.trigger(778, 1);
+      await settled();
+
+      expect((await stored()).tabs[778]).toEqual(expect.objectContaining({ url: "https://a.com/", index: 4 }));
     });
   });
 
@@ -323,10 +360,13 @@ describe("startTracker", () => {
       expect(await fakeBrowser.runtime.onMessage.trigger({ type: "restore-session" }, {}, () => undefined)).toEqual([false]);
     });
 
-    it("clears the activity history but keeps open tabs", async () => {
+    it("clears the activity history and closed tabs, but keeps open tabs", async () => {
       await start();
       await fakeBrowser.tabs.onCreated.trigger(tab(1, "https://a.com/"));
+      await fakeBrowser.tabs.onCreated.trigger(tab(2, "https://b.com/"));
+      await fakeBrowser.tabs.onRemoved.trigger(2, { windowId: 1, isWindowClosing: false });
       await settled();
+      expect((await stored()).closed).toHaveLength(1);
 
       expect(await send({ type: "clear-activity" })).toEqual({ ok: true });
 
@@ -334,6 +374,7 @@ describe("startTracker", () => {
 
       expect(data.activity).toBeUndefined();
       expect(data["site:a.com"]).toBeUndefined();
+      expect(data.closed).toBeUndefined();
       expect(data.tabs[1]).toBeDefined();
     });
 

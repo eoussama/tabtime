@@ -77,7 +77,8 @@ export function createRecord(url: string, index: number, now: number): TTabRecor
 /**
  * @description
  * Create the record of a tab that was open before Tab Time saw it.
- * A tab cannot be opened after it was last accessed, so that time is used as a lower bound.
+ * A tab cannot be opened after it was last accessed, so that time is the latest it could have opened,
+ * and the real age is at least the one shown.
  *
  * @param tab - The live tab
  * @param now - The current time in milliseconds since the epoch
@@ -226,7 +227,8 @@ export function reconcileTabs(input: TReconcileInput): TReconcileResult {
     const key = String(tab.id);
     const record = records[key];
 
-    if (record && record.url === tab.url) {
+    // Every session opens on a new tab page, so a matching blank page says nothing about its age.
+    if (record && record.url === tab.url && !isBlankPage(tab.url)) {
       next[key] = record.index === tab.index ? record : { ...record, index: tab.index };
       matched.add(key);
     }

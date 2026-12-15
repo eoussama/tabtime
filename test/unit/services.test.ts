@@ -32,6 +32,14 @@ describe("storage service", () => {
     expect(siteKey("a.com")).toBe("site:a.com");
   });
 
+  it("falls back when a list and an object are swapped", async () => {
+    await browser.storage.local.set({ "tabs": [{ url: "x" }], "orphans": { 0: { url: "x" } }, "closed": {}, "activity": [], "site:a.com": [] });
+
+    expect(await readTrackerState()).toEqual({ tabs: {}, orphans: [] });
+    expect(await readClosed()).toEqual([]);
+    expect(await readActivity("a.com")).toEqual({ activity: {}, site: null });
+  });
+
   it("writes and removes only when there is something to do", async () => {
     const set = vi.spyOn(browser.storage.local, "set");
     const removeKeys = vi.spyOn(browser.storage.local, "remove");

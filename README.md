@@ -24,7 +24,7 @@
 - **Sorting**: recently visited (the default), oldest first, newest first or most visited.
 - **Activity heatmap**: a year of opens and visits, one tile per day. Select a site to see its own heatmap.
 - **Top sites**: your most visited and most opened sites.
-- **Recently closed**: reopen tabs and windows you closed. Reopened tabs get their age back.
+- **Recently closed**: reopen tabs and windows you closed. Reopened tabs get their age back, and so do the tabs of a window reopened within 10 minutes.
 - **Undo**: closing a tab from the popup shows a toast to bring it right back.
 - **Survives restarts**: tabs restored after a browser restart keep their age.
 - **Settings**: light, dark or system theme, and seven languages: English, French, Arabic, Spanish, German, Italian and Brazilian Portuguese. The language follows the browser's by default. Open them from the gear in the popup or from the browser's extension options.

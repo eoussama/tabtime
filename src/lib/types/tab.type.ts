@@ -27,7 +27,7 @@ export type TTabRecord = {
 
   /**
    * @description
-   * True when the tab was already open before Tab Time saw it, which makes openedAt a lower bound
+   * True when the tab was already open before Tab Time saw it, which makes openedAt the latest it could have been opened
    */
   estimated: boolean;
 

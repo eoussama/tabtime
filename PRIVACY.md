@@ -10,6 +10,7 @@ To show how long your tabs have been open and how you browse, Tab Time stores th
 - For each website you open, by host name only (for example `github.com`): how many times you opened it and switched to it, per day, and its icon address.
 - For the last year: how many sites you opened and tabs you switched to, per day.
 - For up to 25 tabs you closed in the last day: the same details as an open tab, so reopening one brings back its age.
+- For the tabs of a window you closed, or of the browser when it quit: the same details, until a few minutes after the window is closed or the browser starts again, so restored tabs get their age back.
 - Your settings: the theme, the language, and the view and sort order the popup opens with.
 
 Tab Time does not store page titles, page contents, form data, cookies or anything typed into pages.
@@ -28,7 +29,7 @@ Tab Time does not store page titles, page contents, form data, cookies or anythi
 
 ## Retention and deletion
 
-Activity older than a year is deleted automatically. The **Clear activity** button in the extension's Activity view deletes the activity history at any time. Removing the extension deletes all of its data.
+Activity older than a year is deleted automatically, and so are the details of tabs closed more than a day ago. The **Clear activity** button in the extension's Activity view deletes the activity history and the details of closed tabs at any time. Removing the extension deletes all of its data.
 
 ## Contact
 

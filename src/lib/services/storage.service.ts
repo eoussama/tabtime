@@ -40,17 +40,19 @@ export function siteKey(host: string): string {
 
 /**
  * @description
- * Read a stored object, falling back when it is missing or malformed
+ * Read a stored object, falling back when it is missing or malformed.
+ * A list is expected where the fallback is a list, and a plain object everywhere else.
  *
  * @param data - The raw storage data
  * @param key - The key to read
- * @param fallback - The value used when the key is missing
+ * @param fallback - The value used when the key is missing or has the wrong shape
  * @returns The stored value, or the fallback
  */
 function readObject<T>(data: Record<string, unknown>, key: string, fallback: T): T {
   const value = data[key];
+  const valid = Array.isArray(fallback) ? Array.isArray(value) : isObject(value);
 
-  return isObject(value) || Array.isArray(value) ? (value as T) : fallback;
+  return valid ? (value as T) : fallback;
 }
 
 /**

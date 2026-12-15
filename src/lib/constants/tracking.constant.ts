@@ -6,6 +6,7 @@ import { DAY, MINUTE, SECOND } from "./time.constant.ts";
  * @description
  * How long a record that lost its tab can be taken back by a restored tab, in milliseconds.
  * Counted from when the record lost its tab, or from the start of the browser session, whichever is later.
+ * Kept short since a match is only by URL: a window reopened later than this gives its tabs new ages.
  */
 export const ORPHAN_TTL = 10 * MINUTE;
 

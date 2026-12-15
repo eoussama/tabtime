@@ -12,6 +12,18 @@ import { takeClosest } from "./closest.helper.ts";
 
 /**
  * @description
+ * Drop the records of tabs closed too long ago to be reopened with their age
+ *
+ * @param closed - The remembered records
+ * @param now - The current time in milliseconds since the epoch
+ * @returns The records still worth keeping
+ */
+export function forgetExpired(closed: Array<TClosedRecord>, now: number): Array<TClosedRecord> {
+  return closed.filter(entry => now - entry.closedAt < CLOSED_TTL);
+}
+
+/**
+ * @description
  * Remember the record of a tab the user closed, so reopening it can bring back its age.
  * The newest records come first; old and extra ones are dropped.
  *
@@ -21,7 +33,7 @@ import { takeClosest } from "./closest.helper.ts";
  * @returns The updated records
  */
 export function rememberClosed(closed: Array<TClosedRecord>, record: TTabRecord, now: number): Array<TClosedRecord> {
-  return [{ ...record, closedAt: now }, ...closed.filter(entry => now - entry.closedAt < CLOSED_TTL)].slice(0, CLOSED_LIMIT);
+  return [{ ...record, closedAt: now }, ...forgetExpired(closed, now)].slice(0, CLOSED_LIMIT);
 }
 
 /**

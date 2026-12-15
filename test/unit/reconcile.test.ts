@@ -89,6 +89,14 @@ describe("reconcileTabs", () => {
     assert.equal(result.orphans[0]?.url, "https://a.com/");
   });
 
+  it("does not trust a reused tab id on a new tab page after a restart", () => {
+    const records = { 1: record("edge://newtab/", 0, NOW - 48 * HOUR) };
+    const result = reconcileTabs({ live: [tab(1, "edge://newtab/", 0)], records, orphans: [], now: NOW, sessionStartedAt: NOW, sameSession: false });
+
+    assert.equal(result.records[1]?.estimated, true);
+    assert.equal(result.records[1]?.openedAt, NOW);
+  });
+
   it("tells apart restored tabs that share a URL by their position", () => {
     const records = {
       1: record("https://a.com/", 0, NOW - 3 * HOUR),

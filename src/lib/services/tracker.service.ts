@@ -11,7 +11,7 @@ import { browser } from "wxt/browser";
 
 import { HISTORY_DAYS, STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking.constant.ts";
 import { countDay, countSite, pruneDays, pruneSite } from "../helpers/activity.helper.ts";
-import { fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
+import { forgetExpired, fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
 import { getOldestDayKey, toDayKey } from "../helpers/date.helper.ts";
 import { createQueue } from "../helpers/queue.helper.ts";
 import { createRecord, estimateRecord, fromOrphan, isAdoptable, reconcileTabs, takeOrphan, toOrphan } from "../helpers/reconcile.helper.ts";
@@ -49,7 +49,11 @@ let session: TNullable<Promise<{ startedAt: number; isNew: boolean }>> = null;
  * @returns When the session started, and whether it started with this background
  */
 async function getSession(now: number): Promise<{ startedAt: number; isNew: boolean }> {
-  session ??= readSession(now);
+  // A failed read is not kept, so the next handler tries again.
+  session ??= readSession(now).catch((error: unknown) => {
+    session = null;
+    throw error;
+  });
 
   return session;
 }
@@ -211,14 +215,16 @@ async function adoptOrphan(state: TTrackerState, key: string, tab: Browser.tabs.
 
 /**
  * @description
- * Bring the records in line with the open tabs. Runs every time the background starts.
+ * Bring the records in line with the open tabs, and forget tabs closed too long ago. Runs every time the background starts.
  * On the first start of a browser session, it also drops history older than a year.
  *
  * @returns A promise that resolves once the records are up to date
  */
 async function reconcile(): Promise<void> {
   const now = Date.now();
-  const [tabs, state, { startedAt, isNew }] = await Promise.all([browser.tabs.query({}), readTrackerState(), getSession(now)]);
+  const [tabs, state, closed, { startedAt, isNew }] = await Promise.all([browser.tabs.query({}), readTrackerState(), readClosed(), getSession(now)]);
+  const kept = forgetExpired(closed, now);
+  const writes: TWrites = {};
 
   const result = reconcileTabs({
     live: tabs.map(toLiveTab).filter(isDefined),
@@ -230,8 +236,14 @@ async function reconcile(): Promise<void> {
   });
 
   if (result.changed) {
-    await write({ [STORAGE_KEYS.tabs]: result.records, [STORAGE_KEYS.orphans]: result.orphans });
+    Object.assign(writes, { [STORAGE_KEYS.tabs]: result.records, [STORAGE_KEYS.orphans]: result.orphans });
   }
+
+  if (kept.length !== closed.length) {
+    writes[STORAGE_KEYS.closed] = kept;
+  }
+
+  await write(writes);
 
   if (isNew) {
     await pruneHistory(now);
@@ -449,7 +461,8 @@ async function onReplaced(addedTabId: number, removedTabId: number): Promise<voi
   }
 
   const [, tab] = await tryCatch(browser.tabs.get(addedTabId));
-  const url = tab?.url ?? record.url;
+  // A tab still loading reports an empty URL, which would wipe the one on record.
+  const url = tab?.url || record.url;
   const { [String(removedTabId)]: _, ...tabs } = state.tabs;
 
   await saveTabs({ ...tabs, [String(addedTabId)]: { ...record, url, index: tab?.index ?? record.index } }, now, { host: newSite(url, record.url), kind: "opened", favicon: tab?.favIconUrl });
@@ -457,14 +470,15 @@ async function onReplaced(addedTabId: number, removedTabId: number): Promise<voi
 
 /**
  * @description
- * Delete the activity history. Open tab records are kept, since they describe tabs that are still open.
+ * Delete the activity history, along with the records of closed tabs.
+ * Open tab records are kept, since they describe tabs that are still open.
  *
  * @returns A promise that resolves once the history is deleted
  */
 async function clearActivity(): Promise<void> {
   const data = await readAll();
 
-  await remove([STORAGE_KEYS.activity, ...data.sites.map(site => siteKey(site.host))]);
+  await remove([STORAGE_KEYS.activity, STORAGE_KEYS.closed, ...data.sites.map(site => siteKey(site.host))]);
 }
 
 /**
