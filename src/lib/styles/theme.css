@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Only src holds classes: scanning the whole repo would let tests, docs and the website add CSS, and builds from the source archive would differ. */
+@import "tailwindcss" source("../..");
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";
 
