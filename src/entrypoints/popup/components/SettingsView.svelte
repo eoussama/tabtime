@@ -27,10 +27,21 @@
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
   import ChoiceSelect from "./ChoiceSelect.svelte";
+  import DataSection from "./DataSection.svelte";
   import Logo from "./Logo.svelte";
   import SettingRow from "./SettingRow.svelte";
 
 
+
+  type TProps = {
+    /**
+     * @description
+     * True on the settings page, which has room for backing up and restoring
+     */
+    page?: boolean;
+  };
+
+  const { page = false }: TProps = $props();
 
   const REPOSITORY = "https://github.com/eoussama/tabtime";
   const DONATE = "https://to.ouss.es/tip";
@@ -261,6 +272,8 @@
       <Button variant="outline" size="sm" class="flex-none" onclick={() => void openShortcutSettings()}>{t.shortcutsChange}</Button>
     </div>
   </section>
+
+  <DataSection {page} />
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">
     <h2 id="about-title" class="sr-only">{t.about}</h2>

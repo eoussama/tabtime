@@ -1,3 +1,4 @@
+import type { TBackupData } from "../helpers/backup.helper.ts";
 import type { TWrites } from "./storage.service.ts";
 
 import { HISTORY_DAYS, STORAGE_KEYS } from "../constants/tracking.constant.ts";
@@ -71,4 +72,22 @@ export async function clearActivity(): Promise<void> {
     ...data.sites.map(site => siteKey(site.host)),
     ...Object.keys(data.timelines).map(timelineKey),
   ]);
+}
+
+/**
+ * @description
+ * Replace the history and the settings with a backup's. Open tab records are kept.
+ *
+ * @param data - The backup data, already checked
+ * @returns A promise that resolves once the backup is in place
+ */
+export async function importData(data: TBackupData): Promise<void> {
+  await clearActivity();
+  await write({
+    [STORAGE_KEYS.settings]: data.settings,
+    [STORAGE_KEYS.limits]: data.limits,
+    [STORAGE_KEYS.activity]: data.activity,
+    ...Object.fromEntries(data.sites.map(site => [siteKey(site.host), site])),
+    ...Object.fromEntries(Object.entries(data.timelines).map(([day, timeline]) => [timelineKey(day), timeline])),
+  });
 }

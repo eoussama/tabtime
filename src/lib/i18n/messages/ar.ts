@@ -316,6 +316,18 @@ export const ar: TMessages = {
   shortcutNone: "غير محدد",
   shortcutsChange: "تغيير الاختصارات",
   shortcutsHint: "يحدد متصفحك المفاتيح المتاحة، لذا قد تحتاج إلى تعيين اختصار يدويًا.",
+  sectionData: "بياناتك",
+  dataHint: "انسخ سجلك وإعداداتك احتياطيًا إلى ملف، أو استعدها منه. لا تُضمَّن تبويباتك المفتوحة.",
+  dataOpenPage: "فتح صفحة الإعدادات",
+  exportJson: "نسخ احتياطي",
+  exportCsv: "تصدير المواقع حسب اليوم (CSV)",
+  importFile: "الاستعادة من نسخة احتياطية…",
+  importInvalid: "هذا الملف ليس نسخة احتياطية من TabTime.",
+  importConfirm: (days, sites) =>
+    `استبدال سجلك وإعداداتك بما في هذه النسخة: ${plural(L, days, { one: "يوم واحد", two: "يومان", few: "# أيام", many: "# يومًا", other: "# يوم" })} و${plural(L, sites, { one: "موقع واحد", two: "موقعان", few: "# مواقع", many: "# موقعًا", other: "# موقع" })}؟`,
+  importReplace: "استبدال",
+  importDone: "تمت استعادة سجلك وإعداداتك.",
+  importFailed: "تعذّرت استعادة النسخة الاحتياطية.",
 
   appearance: "المظهر",
   theme: "السمة",

@@ -222,6 +222,18 @@ export const it: TMessages = {
   shortcutNone: "Non impostata",
   shortcutsChange: "Cambia scorciatoie",
   shortcutsHint: "Il browser decide quali tasti sono liberi, quindi potresti dover impostare una scorciatoia a mano.",
+  sectionData: "I tuoi dati",
+  dataHint: "Salva la cronologia e le impostazioni in un file, o ripristinale da un file. Le schede aperte non sono incluse.",
+  dataOpenPage: "Apri la pagina delle impostazioni",
+  exportJson: "Esegui backup",
+  exportCsv: "Esporta siti per giorno (CSV)",
+  importFile: "Ripristina da un backup…",
+  importInvalid: "Questo file non è un backup di TabTime.",
+  importConfirm: (days, sites) =>
+    `Sostituire cronologia e impostazioni con ${plural(L, days, { one: "# giorno", other: "# giorni" })} e ${plural(L, sites, { one: "# sito", other: "# siti" })} di questo backup?`,
+  importReplace: "Sostituisci",
+  importDone: "Cronologia e impostazioni ripristinate.",
+  importFailed: "Non è stato possibile ripristinare il backup.",
 
   appearance: "Aspetto",
   theme: "Tema",

@@ -1,6 +1,7 @@
 import type { TNullable, TUnsafe } from "@eoussama/core";
 import type { Browser } from "wxt/browser";
 
+import type { TBackupData } from "../helpers/backup.helper.ts";
 import type { TAccessKind } from "../types/activity.type.ts";
 import type { TMessage, TMessageResponse, TReopenTab } from "../types/message.type.ts";
 import type { TLiveTab, TOrphan, TTabRecord, TTabRecords } from "../types/tab.type.ts";
@@ -11,12 +12,13 @@ import { browser } from "wxt/browser";
 
 import { STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking.constant.ts";
 import { countDay, countSite } from "../helpers/activity.helper.ts";
+import { parseBackupData } from "../helpers/backup.helper.ts";
 import { forgetExpired, fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
 import { toDayKey } from "../helpers/date.helper.ts";
 import { createRecord, estimateRecord, fromOrphan, isAdoptable, reconcileTabs, takeOrphan, toOrphan } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isStorableIcon } from "../helpers/url.helper.ts";
 import { enqueue, getSession, resetSession, run } from "./background.service.ts";
-import { clearActivity, pruneDaily } from "./history.service.ts";
+import { clearActivity, importData, pruneDaily } from "./history.service.ts";
 import { readActivity, readClosed, readSite, readTrackerState, siteKey, write } from "./storage.service.ts";
 
 
@@ -537,6 +539,9 @@ function isMessage(value: unknown): value is TMessage {
     case "keep":
       return typeof value.tabId === "number" && typeof value.kept === "boolean";
 
+    case "import-data":
+      return parseBackupData(value.data) !== null;
+
     default:
       return false;
   }
@@ -559,6 +564,10 @@ function handlerOf(message: TMessage): () => Promise<void> {
 
     case "keep":
       return () => setKept(message.tabId, message.kept);
+
+    case "import-data":
+      // Checked again here: the message is only trusted for what it carries once read.
+      return async () => importData(parseBackupData(message.data) as TBackupData);
 
     default:
       return clearActivity;

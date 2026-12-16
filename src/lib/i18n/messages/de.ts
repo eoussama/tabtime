@@ -222,6 +222,18 @@ export const de: TMessages = {
   shortcutNone: "Nicht festgelegt",
   shortcutsChange: "Tastenkürzel ändern",
   shortcutsHint: "Dein Browser entscheidet, welche Tasten frei sind, daher musst du ein Kürzel eventuell selbst festlegen.",
+  sectionData: "Deine Daten",
+  dataHint: "Sichere deinen Verlauf und deine Einstellungen in einer Datei oder stelle sie daraus wieder her. Offene Tabs sind nicht enthalten.",
+  dataOpenPage: "Einstellungsseite öffnen",
+  exportJson: "Sichern",
+  exportCsv: "Websites pro Tag exportieren (CSV)",
+  importFile: "Aus Sicherung wiederherstellen…",
+  importInvalid: "Diese Datei ist keine TabTime-Sicherung.",
+  importConfirm: (days, sites) =>
+    `Verlauf und Einstellungen durch ${plural(L, days, { one: "# Tag", other: "# Tage" })} und ${plural(L, sites, { one: "# Website", other: "# Websites" })} aus dieser Sicherung ersetzen?`,
+  importReplace: "Ersetzen",
+  importDone: "Dein Verlauf und deine Einstellungen wurden wiederhergestellt.",
+  importFailed: "Die Sicherung konnte nicht wiederhergestellt werden.",
 
   appearance: "Darstellung",
   theme: "Design",

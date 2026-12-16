@@ -222,6 +222,18 @@ export const fr: TMessages = {
   shortcutNone: "Non défini",
   shortcutsChange: "Modifier les raccourcis",
   shortcutsHint: "Votre navigateur décide quelles touches sont libres, un raccourci peut donc devoir être défini à la main.",
+  sectionData: "Vos données",
+  dataHint: "Sauvegardez votre historique et vos paramètres dans un fichier, ou restaurez-les depuis un fichier. Vos onglets ouverts ne sont pas inclus.",
+  dataOpenPage: "Ouvrir la page des paramètres",
+  exportJson: "Sauvegarder",
+  exportCsv: "Exporter les sites par jour (CSV)",
+  importFile: "Restaurer une sauvegarde…",
+  importInvalid: "Ce fichier n'est pas une sauvegarde TabTime.",
+  importConfirm: (days, sites) =>
+    `Remplacer votre historique et vos paramètres par ${plural(L, days, { one: "# jour", other: "# jours" })} et ${plural(L, sites, { one: "# site", other: "# sites" })} de cette sauvegarde ?`,
+  importReplace: "Remplacer",
+  importDone: "Votre historique et vos paramètres ont été restaurés.",
+  importFailed: "La sauvegarde n'a pas pu être restaurée.",
 
   appearance: "Apparence",
   theme: "Thème",

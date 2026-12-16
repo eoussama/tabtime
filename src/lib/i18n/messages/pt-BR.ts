@@ -222,6 +222,18 @@ export const ptBR: TMessages = {
   shortcutNone: "Não definido",
   shortcutsChange: "Alterar atalhos",
   shortcutsHint: "Seu navegador decide quais teclas estão livres, então talvez seja preciso definir um atalho à mão.",
+  sectionData: "Seus dados",
+  dataHint: "Faça backup do seu histórico e das configurações em um arquivo, ou restaure-os a partir de um. Suas abas abertas não são incluídas.",
+  dataOpenPage: "Abrir a página de configurações",
+  exportJson: "Fazer backup",
+  exportCsv: "Exportar sites por dia (CSV)",
+  importFile: "Restaurar de um backup…",
+  importInvalid: "Este arquivo não é um backup do TabTime.",
+  importConfirm: (days, sites) =>
+    `Substituir seu histórico e configurações por ${plural(L, days, { one: "# dia", other: "# dias" })} e ${plural(L, sites, { one: "# site", other: "# sites" })} deste backup?`,
+  importReplace: "Substituir",
+  importDone: "Seu histórico e suas configurações foram restaurados.",
+  importFailed: "Não foi possível restaurar o backup.",
 
   appearance: "Aparência",
   theme: "Tema",

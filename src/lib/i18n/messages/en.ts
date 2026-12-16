@@ -241,6 +241,19 @@ export const en = {
   shortcutNone: "Not set",
   shortcutsChange: "Change shortcuts",
   shortcutsHint: "Your browser decides which keys are free, so a shortcut may need setting by hand.",
+  // Data
+  sectionData: "Your data",
+  dataHint: "Back up your history and settings to a file, or restore them from one. Your open tabs are not included.",
+  dataOpenPage: "Open the settings page",
+  exportJson: "Back up",
+  exportCsv: "Export sites by day (CSV)",
+  importFile: "Restore from a backup…",
+  importInvalid: "This file is not a TabTime backup.",
+  importConfirm: (days: number, sites: number): string =>
+    `Replace your history and settings with this backup's ${plural(L, days, { one: "# day", other: "# days" })} and ${plural(L, sites, { one: "# site", other: "# sites" })}?`,
+  importReplace: "Replace",
+  importDone: "Your history and settings were restored.",
+  importFailed: "The backup could not be restored.",
 
   // Settings
   appearance: "Appearance",

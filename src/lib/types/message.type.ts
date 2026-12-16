@@ -22,7 +22,8 @@ export type TMessage
   = | { type: "clear-activity" }
     | { type: "restore-session"; sessionId: string }
     | { type: "reopen-tabs"; tabs: Array<TReopenTab> }
-    | { type: "keep"; tabId: number; kept: boolean };
+    | { type: "keep"; tabId: number; kept: boolean }
+    | { type: "import-data"; data: unknown };
 
 /**
  * @description

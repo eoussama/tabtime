@@ -15,5 +15,5 @@
     <span class="text-muted-foreground">·</span>
     <span class="text-base text-muted-foreground">{i18n.t.settings}</span>
   </header>
-  <SettingsView />
+  <SettingsView page />
 </main>

@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 import { expect, openSite, pastStartup, recordOf, stored, test } from "./fixtures.ts";
 
 
@@ -242,4 +244,28 @@ test("sets a daily limit for a site and a reminder for a tab from the row menu",
   await expect(popup.getByRole("combobox", { name: "Daily limit for localhost" })).toContainText("30 minutes");
   await popup.getByRole("button", { name: "Remove the limit for localhost" }).click();
   await expect.poll(async () => (await stored(popup)).limits).toEqual({});
+});
+
+test("backs up the history from the settings page, and restores it", async ({ context, extensionId }) => {
+  await openSite(context, "backed-up");
+
+  const page = await context.newPage();
+
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Back up" }).click()]);
+  const backup = JSON.parse(await (await download.createReadStream()).toArray().then(chunks => Buffer.concat(chunks).toString("utf8")));
+
+  expect(backup).toEqual(expect.objectContaining({ app: "tabtime", format: 1 }));
+
+  backup.data.sites = [{ host: "restored.com", opened: 4, visits: 2, lastSeenAt: 1, favicon: null, days: { "2026-12-15": { opened: 4, visits: 2 } } }];
+
+  await page.locator("input[type=file]").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.getByText(/this backup's .* and 1 site\?/)).toBeVisible();
+  await page.getByRole("button", { name: "Replace" }).click();
+  await expect(page.getByRole("status")).toHaveText("Your history and settings were restored.");
+  await expect.poll(async () => (await stored(page))["site:restored.com"]?.opened).toBe(4);
+
+  await page.locator("input[type=file]").setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByRole("status")).toHaveText("This file is not a TabTime backup.");
 });

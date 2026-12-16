@@ -222,6 +222,18 @@ export const es: TMessages = {
   shortcutNone: "Sin asignar",
   shortcutsChange: "Cambiar atajos",
   shortcutsHint: "Tu navegador decide qué teclas están libres, así que quizá tengas que asignar un atajo a mano.",
+  sectionData: "Tus datos",
+  dataHint: "Guarda una copia de tu historial y tus ajustes en un archivo, o restáuralos desde uno. Tus pestañas abiertas no se incluyen.",
+  dataOpenPage: "Abrir la página de ajustes",
+  exportJson: "Hacer copia",
+  exportCsv: "Exportar sitios por día (CSV)",
+  importFile: "Restaurar una copia…",
+  importInvalid: "Este archivo no es una copia de TabTime.",
+  importConfirm: (days, sites) =>
+    `¿Reemplazar tu historial y tus ajustes por ${plural(L, days, { one: "# día", other: "# días" })} y ${plural(L, sites, { one: "# sitio", other: "# sitios" })} de esta copia?`,
+  importReplace: "Reemplazar",
+  importDone: "Tu historial y tus ajustes se restauraron.",
+  importFailed: "No se pudo restaurar la copia.",
 
   appearance: "Apariencia",
   theme: "Tema",
