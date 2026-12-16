@@ -269,3 +269,20 @@ test("backs up the history from the settings page, and restores it", async ({ co
   await page.locator("input[type=file]").setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByRole("status")).toHaveText("This file is not a TabTime backup.");
 });
+
+test("opens a tab's menu on right-click, and shows new tabs while the popup is open", async ({ context, openPopup }) => {
+  await openSite(context, "right");
+
+  const popup = await openPopup();
+  const row = popup.locator(rows, { hasText: "Page /right" });
+
+  await row.click({ button: "right" });
+  await expect(popup.getByRole("menuitem", { name: "Keep open" })).toBeVisible();
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByRole("menuitem", { name: "Keep open" })).toHaveCount(0);
+
+  // A tab opened behind the popup shows up without reopening it.
+  await openSite(context, "arrived");
+  await popup.bringToFront();
+  await expect(popup.locator(rows, { hasText: "Page /arrived" })).toBeVisible();
+});

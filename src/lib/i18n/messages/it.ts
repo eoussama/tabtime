@@ -44,7 +44,7 @@ export const it: TMessages = {
   tagPlaying: "In riproduzione",
   closeTab: "Chiudi scheda",
   closeTabNamed: title => `Chiudi ${title}`,
-  hints: { click: "Clic", switch: "per passare", middleClick: "Clic centrale", close: "per chiudere", search: "per cercare", move: "per spostarti", reopen: "per riaprire" },
+  hints: { click: "Clic", switch: "per passare", middleClick: "Clic centrale", close: "per chiudere", search: "per cercare", move: "per spostarti", reopen: "per riaprire", rightClick: "Clic destro", more: "per altro" },
 
   currentTab: "Scheda attuale",
   hoveredTab: "Scheda evidenziata",

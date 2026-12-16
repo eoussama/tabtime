@@ -50,7 +50,7 @@ export const ar: TMessages = {
   tagPlaying: "قيد التشغيل",
   closeTab: "إغلاق التبويب",
   closeTabNamed: title => `إغلاق ${title}`,
-  hints: { click: "نقرة", switch: "للتبديل", middleClick: "نقرة وسطى", close: "للإغلاق", search: "للبحث", move: "للتنقل", reopen: "لإعادة الفتح" },
+  hints: { click: "نقرة", switch: "للتبديل", middleClick: "نقرة وسطى", close: "للإغلاق", search: "للبحث", move: "للتنقل", reopen: "لإعادة الفتح", rightClick: "نقرة يمنى", more: "للمزيد" },
 
   currentTab: "التبويب الحالي",
   hoveredTab: "التبويب المحدد",

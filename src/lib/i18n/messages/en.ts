@@ -50,7 +50,7 @@ export const en = {
   tagPlaying: "Playing",
   closeTab: "Close tab",
   closeTabNamed: (title: string): string => `Close ${title}`,
-  hints: { click: "Click", switch: "to switch", middleClick: "Middle-click", close: "to close", search: "to search", move: "to move", reopen: "to reopen" },
+  hints: { click: "Click", switch: "to switch", middleClick: "Middle-click", close: "to close", search: "to search", move: "to move", reopen: "to reopen", rightClick: "Right-click", more: "for more" },
 
   // Tab card
   currentTab: "Current tab",

@@ -44,7 +44,7 @@ export const fr: TMessages = {
   tagPlaying: "Lecture",
   closeTab: "Fermer l'onglet",
   closeTabNamed: title => `Fermer ${title}`,
-  hints: { click: "Clic", switch: "pour basculer", middleClick: "Clic molette", close: "pour fermer", search: "pour chercher", move: "pour naviguer", reopen: "pour rouvrir" },
+  hints: { click: "Clic", switch: "pour basculer", middleClick: "Clic molette", close: "pour fermer", search: "pour chercher", move: "pour naviguer", reopen: "pour rouvrir", rightClick: "Clic droit", more: "pour plus" },
 
   currentTab: "Onglet actuel",
   hoveredTab: "Onglet survolé",

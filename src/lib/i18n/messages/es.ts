@@ -44,7 +44,7 @@ export const es: TMessages = {
   tagPlaying: "Sonando",
   closeTab: "Cerrar pestaña",
   closeTabNamed: title => `Cerrar ${title}`,
-  hints: { click: "Clic", switch: "para cambiar", middleClick: "Clic central", close: "para cerrar", search: "para buscar", move: "para moverte", reopen: "para volver a abrir" },
+  hints: { click: "Clic", switch: "para cambiar", middleClick: "Clic central", close: "para cerrar", search: "para buscar", move: "para moverte", reopen: "para volver a abrir", rightClick: "Clic derecho", more: "para más" },
 
   currentTab: "Pestaña actual",
   hoveredTab: "Pestaña señalada",

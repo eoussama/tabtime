@@ -44,7 +44,7 @@ export const ptBR: TMessages = {
   tagPlaying: "Tocando",
   closeTab: "Fechar aba",
   closeTabNamed: title => `Fechar ${title}`,
-  hints: { click: "Clique", switch: "para alternar", middleClick: "Clique do meio", close: "para fechar", search: "para pesquisar", move: "para navegar", reopen: "para reabrir" },
+  hints: { click: "Clique", switch: "para alternar", middleClick: "Clique do meio", close: "para fechar", search: "para pesquisar", move: "para navegar", reopen: "para reabrir", rightClick: "Clique direito", more: "para mais" },
 
   currentTab: "Aba atual",
   hoveredTab: "Aba destacada",

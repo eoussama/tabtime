@@ -8,6 +8,7 @@
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import LockIcon from "@lucide/svelte/icons/lock";
   import XIcon from "@lucide/svelte/icons/x";
+  import { tick } from "svelte";
 
   import { Button } from "@/lib/components/ui/button";
   import * as DropdownMenu from "@/lib/components/ui/dropdown-menu";
@@ -54,6 +55,8 @@
   const name = $derived(getTitle(tab.title, tab.url, t.newTab));
   const width = $derived(active ? (tab.kept ? 1 : 2) * BUTTON_WIDTH + 4 : 0);
 
+  let menuOpen = $state(false);
+
   function onmousedown(event: MouseEvent): void {
     // A middle press starts autoscrolling on some systems, which swallows the click.
     if (event.button === 1) {
@@ -68,10 +71,19 @@
     }
   }
 
-  // The browser closes the popup when the active tab changes, so right-click switches like a click.
-  function oncontextmenu(event: MouseEvent): void {
+  // Right-click opens the row's own menu, in place of the browser's, which would close the popup.
+  async function oncontextmenu(event: MouseEvent): Promise<void> {
     event.preventDefault();
-    onopen(tab);
+    onhover(index);
+    onmenu(tab, true);
+    // The menu only exists on the active row, so it opens once the row has become active.
+    await tick();
+    menuOpen = true;
+  }
+
+  function onOpenChange(open: boolean): void {
+    menuOpen = open;
+    onmenu(tab, open);
   }
 </script>
 
@@ -116,7 +128,7 @@
   -->
   <div class="flex flex-none items-center justify-end gap-0.5 overflow-hidden pe-1.5 transition-[width] duration-150 ease-out motion-reduce:transition-none" style:width="{width}px">
     {#if active}
-      <DropdownMenu.Root onOpenChange={open => onmenu(tab, open)}>
+      <DropdownMenu.Root bind:open={() => menuOpen, onOpenChange}>
         <Tooltip.Trigger tether={tooltip} payload={t.moreActions}>
           {#snippet child({ props: tooltipProps })}
             <DropdownMenu.Trigger {...tooltipProps}>

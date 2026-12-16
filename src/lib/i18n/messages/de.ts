@@ -44,7 +44,7 @@ export const de: TMessages = {
   tagPlaying: "Spielt ab",
   closeTab: "Tab schließen",
   closeTabNamed: title => `${title} schließen`,
-  hints: { click: "Klick", switch: "zum Wechseln", middleClick: "Mittelklick", close: "zum Schließen", search: "zum Suchen", move: "zum Bewegen", reopen: "zum Wiederöffnen" },
+  hints: { click: "Klick", switch: "zum Wechseln", middleClick: "Mittelklick", close: "zum Schließen", search: "zum Suchen", move: "zum Bewegen", reopen: "zum Wiederöffnen", rightClick: "Rechtsklick", more: "für mehr" },
 
   currentTab: "Aktueller Tab",
   hoveredTab: "Markierter Tab",

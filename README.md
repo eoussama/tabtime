@@ -59,7 +59,7 @@
 | Mouse        | Action                                      |
 | ------------ | ------------------------------------------- |
 | Click        | Switch to the tab                           |
-| Right-click  | Switch to the tab, like a click             |
+| Right-click  | Open the tab's menu                         |
 | Middle-click | Close the tab                               |
 
 | Key                                       | Action                                         |

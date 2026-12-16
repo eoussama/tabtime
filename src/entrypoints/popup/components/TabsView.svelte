@@ -491,6 +491,7 @@
   <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
     <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.switch}</span>
     <span><span class="font-medium text-foreground">{t.hints.middleClick}</span> {t.hints.close}</span>
+    <span><span class="font-medium text-foreground">{t.hints.rightClick}</span> {t.hints.more}</span>
     <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
     <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
   </p>
