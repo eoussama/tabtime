@@ -14,8 +14,18 @@ Store art and listing text for the Chrome Web Store, Microsoft Edge Add-ons and 
 | `icons/icon-128.png`, `icon-512.png`, `icon-1024.png` | The logo | as named | Firefox, social cards, anywhere else |
 | `icons/logo.svg` | The logo as a vector | | Source |
 | `popup/` | The popup alone, light and dark | 840 × 1200 (2×) | The landing page, posts, extra Firefox screenshots |
+| `trailer/tabtime-trailer-4k.mp4` | 45 second trailer with music and sound, H.264 and AAC | 3840 × 2160, 60 fps | YouTube (Chrome and Edge ask for a YouTube link). Upload this one: YouTube streams 4K uploads at a higher quality, even to 1080p viewers |
+| `trailer/tabtime-trailer.mp4` | The same trailer, smaller | 1920 × 1080, 60 fps | The landing page, posts |
+| `trailer/thumbnail.png` | The trailer's thumbnail | 1280 × 720 | YouTube |
 
 The sample sites in the captures are plain letter icons on real addresses. No site's own logo appears.
+
+### Trailer audio
+
+All of it comes from [Mixkit](https://mixkit.co) and is free to use in web videos, YouTube and online ads. Neither license asks for credit. See [the licenses](https://mixkit.co/license/).
+
+- Music: "Sun in Your Eyes" by Alejandro Magaña (A. M.), under the Mixkit Stock Music Free License. It may not be broadcast on TV or radio, put on a CD or DVD, or registered with a rights service such as YouTube Content ID. The trailer uses the track's first 38.5 seconds, then cuts on the beat to its ending.
+- Sound effects, under the Mixkit Sound Effects Free License: "Ticking counter", "Quick zoom impact", "Air woosh", "Explainer video pops whoosh light pop", "Fast small sweep transition", "Interface hint notification", "Air zoom vacuum", "Magic sparkle whoosh", "Movie logo intro impact" and "Interface option select".
 
 ## Listing text
 
