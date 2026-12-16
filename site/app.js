@@ -1,4 +1,4 @@
-// TabTime's site. Everything here runs in this tab and keeps nothing: no cookies, no storage, no requests.
+// TabTime's site. Everything here runs in this tab and keeps nothing: no cookies, no storage, and no request to another website unless the trailer is played.
 (() => {
   "use strict";
 
