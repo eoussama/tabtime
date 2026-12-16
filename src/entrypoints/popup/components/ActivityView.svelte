@@ -10,14 +10,19 @@
   import { Button } from "@/lib/components/ui/button";
   import * as Tabs from "@/lib/components/ui/tabs";
   import { RANKINGS } from "@/lib/constants/ui.constant";
+  import { toDayKey } from "@/lib/helpers/date.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
   import { median } from "@/lib/helpers/search.helper";
   import { clearActivity, loadActivity, watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
+  import DayDetails from "./DayDetails.svelte";
   import Heatmap from "./Heatmap.svelte";
+  import PunchCard from "./PunchCard.svelte";
   import SiteRanking from "./SiteRanking.svelte";
+  import TabCountChart from "./TabCountChart.svelte";
+  import WeekRecap from "./WeekRecap.svelte";
 
 
 
@@ -31,6 +36,8 @@
   let ranking = $state<TRanking>(readPreference("ranking", RANKINGS, RANKINGS[0]));
   let data = $state.raw<TNullable<TActivityData>>(null);
   let site = $state<TNullable<string>>(null);
+  // The day shown in detail under the heatmap, today until another one is picked.
+  let day = $state(toDayKey(Date.now()));
   let confirming = $state(false);
   let clearing = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +48,7 @@
   const middleOpenedAt = $derived(openedTimes.length > 0 ? median(openedTimes) : now);
   const windows = $derived(new Set(snapshot.tabs.map(tab => tab.windowId)).size);
   const t = $derived(i18n.t);
-  const rankingLabels = $derived<Record<TRanking, string>>({ visits: t.rankVisits, opened: t.rankOpened });
+  const rankingLabels = $derived<Record<TRanking, string>>({ time: t.rankTime, visits: t.rankVisits, opened: t.rankOpened });
 
   const stats = $derived([
     { label: t.statOpenTabs, value: fmt.number(snapshot.tabs.length), hint: t.statWindows(windows) },
@@ -115,9 +122,9 @@
 
     let pending: ReturnType<typeof setTimeout> | undefined;
 
-    // Only the activity and the sites matter here; tab records change far more often.
+    // Only the activity, the sites and the timelines matter here; tab records change far more often.
     const stop = watchStorage((keys) => {
-      if (keys.some(key => key === "activity" || key.startsWith("site:"))) {
+      if (keys.some(key => key === "activity" || key.startsWith("site:") || key.startsWith("timeline:"))) {
         clearTimeout(pending);
         pending = setTimeout(load, 120);
       }
@@ -141,8 +148,10 @@
     {/each}
   </section>
 
+  <WeekRecap days={data?.activity ?? {}} sites={data?.sites ?? []} {now} />
+
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="heatmap-title">
-    <div class="mb-3 flex h-6 items-center justify-between gap-2">
+    <div class="mb-1 flex h-6 items-center justify-between gap-2">
       <h2 id="heatmap-title" class="truncate text-sm font-medium">{t.activityTitle}</h2>
       {#if site}
         <Button variant="secondary" size="xs" onclick={() => (site = null)}>
@@ -151,8 +160,14 @@
         </Button>
       {/if}
     </div>
-    <Heatmap {days} {now} />
+    <Heatmap {days} {now} selected={day} onselect={next => (day = next)} />
   </section>
+
+  <DayDetails {day} days={data?.activity ?? {}} sites={data?.sites ?? []} timeline={data?.timelines[day] ?? []} {favicons} {now} onselect={next => (day = next)} />
+
+  <PunchCard timelines={data?.timelines ?? {}} />
+
+  <TabCountChart days={data?.activity ?? {}} {now} />
 
   <Tabs.Root bind:value={ranking} onValueChange={onRankingChange} class="flex-none gap-0">
     <section class="rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="sites-title">

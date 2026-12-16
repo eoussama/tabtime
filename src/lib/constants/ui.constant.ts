@@ -14,7 +14,7 @@ export const SORT_MODES = ["recent", "oldest", "newest", "visits"] as const;
  * @description
  * Ways to rank sites
  */
-export const RANKINGS = ["visits", "opened"] as const;
+export const RANKINGS = ["time", "visits", "opened"] as const;
 
 /**
  * @description

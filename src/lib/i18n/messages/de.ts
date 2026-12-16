@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -72,13 +72,13 @@ export const de: TMessages = {
   statOldestHint: "am längsten offen",
   statMedian: "Medianalter",
   statMedianHint: "die Hälfte ist jünger",
-  activityTitle: "Aktivität im letzten Jahr",
+  activityTitle: "Aktivität pro Tag",
   totalVisits: "Tab-Besuche",
   totalOpened: "Geöffnete Seiten",
   totalDays: "Aktive Tage",
   heatmapLabel: (visits, opened, days) =>
-    `Aktivität im letzten Jahr: ${formatNumber(L, visits)} Tab-Besuche und ${formatNumber(L, opened)} geöffnete Seiten an ${formatNumber(L, days)} aktiven Tagen`,
-  heatmapHint: "Fahre über einen Tag, um seine Aktivität zu sehen",
+    `Aktivität in diesen Wochen: ${formatNumber(L, visits)} Tab-Besuche und ${formatNumber(L, opened)} geöffnete Seiten an ${formatNumber(L, days)} aktiven Tagen`,
+  heatmapHint: "Klicke auf einen Tag, um ihn im Detail zu sehen",
   heatmapEmpty: "Deine Aktivität erscheint hier, während du surfst.",
   less: "Weniger",
   more: "Mehr",
@@ -178,6 +178,44 @@ export const de: TMessages = {
   limitsEmpty: "Lege ein Tageslimit für eine Website über das Menü eines ihrer Tabs fest.",
   removeLimitNamed: host => `Limit für ${host} entfernen`,
   timeNotCounted: "Zeit wird nur auf Websites gezählt.",
+  totalTime: "Zeit auf Websites",
+  heatmapEarlier: "Frühere Wochen",
+  heatmapLater: "Spätere Wochen",
+  dayToday: "Heute",
+  dayPrevious: "Vorheriger Tag",
+  dayNext: "Nächster Tag",
+  daySummary: (time, visits, opened) =>
+    `${time} auf Websites · ${plural(L, visits, { one: "# Tab-Besuch", other: "# Tab-Besuche" })} · ${plural(L, opened, { one: "# Seite geöffnet", other: "# Seiten geöffnet" })}`,
+  timelineLabel: count => plural(L, count, { one: "Zeitleiste des Tages, mit # Abschnitt auf einer Website", other: "Zeitleiste des Tages, mit # Abschnitten auf Websites" }),
+  timelineNone: "Keine Zeitleiste für diesen Tag: Die Zeit auf Websites wurde noch nicht gezählt.",
+  timelineGone: days => plural(L, days, { one: "Zeitleisten werden # Tag lang aufbewahrt, und dieser Tag ist älter.", other: "Zeitleisten werden # Tage lang aufbewahrt, und dieser Tag ist älter." }),
+  dayEmpty: "An diesem Tag ist nichts passiert.",
+  daySites: "Nach Website",
+  dayOrder: "Der Reihe nach",
+  weekTitle: "Diese Woche",
+  weekNoCompare: "Letzte Woche nichts",
+  weekChange: percent => `${formatChange(L, percent)} zur Vorwoche`,
+  weekTopSite: (host, amount) => `Top-Website: ${host}, ${amount}`,
+  weekBusiest: day => `Aktivster Tag: ${day}`,
+  punchTitle: "Wann du surfst",
+  punchHint: days => plural(L, days, { one: "Zeit auf Websites nach Wochentag und Stunde, über # Tag", other: "Zeit auf Websites nach Wochentag und Stunde, über # Tage" }),
+  punchEmpty: "Das füllt sich, während TabTime deine Zeit auf Websites zählt.",
+  peakTitle: "Offene Tabs pro Tag",
+  peakMost: count => plural(L, count, { one: "Höchstens # Tab", other: "Höchstens # Tabs" }),
+  peakEmpty: "TabTime notiert ab jetzt die meisten gleichzeitig offenen Tabs pro Tag.",
+  peakLabel: (days, max) => `Die meisten offenen Tabs an jedem der letzten ${formatNumber(L, days)} Tage, bis zu ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "höchstens # Tab offen", other: "höchstens # Tabs offen" }),
+  rankTime: "Meiste Zeit",
+  siteTime: time => `${time} insgesamt`,
+  sectionTime: "Zeit",
+  settingIdle: "Zählen beenden nach",
+  settingIdleHint: "So lange ohne Maus oder Tastatur.",
+  settingCountAudible: "Weiterzählen, solange ein Tab Ton abspielt",
+  settingCountAudibleHint: "Damit Videos und Anrufe zählen, auch wenn du nichts tust.",
+  settingTimeline: "Zeitleiste aufbewahren für",
+  settingTimelineHint: "Die Details zu jedem Tag und zu Wann du surfst.",
+  settingWeekStart: "Wochen beginnen am",
+  weekAuto: day => `Nach Sprache (${day})`,
 
   appearance: "Darstellung",
   theme: "Design",

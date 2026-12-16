@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -72,13 +72,13 @@ export const fr: TMessages = {
   statOldestHint: "ouvert le plus longtemps",
   statMedian: "Âge médian",
   statMedianHint: "la moitié sont plus récents",
-  activityTitle: "Activité sur la dernière année",
+  activityTitle: "Activité par jour",
   totalVisits: "Visites d'onglets",
   totalOpened: "Sites ouverts",
   totalDays: "Jours actifs",
   heatmapLabel: (visits, opened, days) =>
-    `Activité sur la dernière année : ${formatNumber(L, visits)} visites d'onglets et ${formatNumber(L, opened)} sites ouverts sur ${formatNumber(L, days)} jours actifs`,
-  heatmapHint: "Survolez un jour pour voir son activité",
+    `Activité sur ces semaines : ${formatNumber(L, visits)} visites d'onglets et ${formatNumber(L, opened)} sites ouverts sur ${formatNumber(L, days)} jours actifs`,
+  heatmapHint: "Cliquez sur un jour pour le voir en détail",
   heatmapEmpty: "Votre activité apparaîtra ici au fil de votre navigation.",
   less: "Moins",
   more: "Plus",
@@ -178,6 +178,44 @@ export const fr: TMessages = {
   limitsEmpty: "Fixez une limite par jour pour un site depuis le menu d'un de ses onglets.",
   removeLimitNamed: host => `Retirer la limite de ${host}`,
   timeNotCounted: "Le temps n'est compté que sur les sites web.",
+  totalTime: "Temps sur les sites",
+  heatmapEarlier: "Semaines précédentes",
+  heatmapLater: "Semaines suivantes",
+  dayToday: "Aujourd'hui",
+  dayPrevious: "Jour précédent",
+  dayNext: "Jour suivant",
+  daySummary: (time, visits, opened) =>
+    `${time} sur les sites · ${plural(L, visits, { one: "# visite d'onglet", other: "# visites d'onglets" })} · ${plural(L, opened, { one: "# site ouvert", other: "# sites ouverts" })}`,
+  timelineLabel: count => plural(L, count, { one: "Chronologie du jour, avec # passage sur un site", other: "Chronologie du jour, avec # passages sur des sites" }),
+  timelineNone: "Pas de chronologie pour ce jour : le temps sur les sites n'était pas encore compté.",
+  timelineGone: days => plural(L, days, { one: "Les chronologies sont gardées # jour, et ce jour est plus ancien.", other: "Les chronologies sont gardées # jours, et ce jour est plus ancien." }),
+  dayEmpty: "Rien ne s'est passé ce jour-là.",
+  daySites: "Par site",
+  dayOrder: "Dans l'ordre",
+  weekTitle: "Cette semaine",
+  weekNoCompare: "Rien la semaine dernière",
+  weekChange: percent => `${formatChange(L, percent)} par rapport à la semaine dernière`,
+  weekTopSite: (host, amount) => `Site principal : ${host}, ${amount}`,
+  weekBusiest: day => `Jour le plus chargé : ${day}`,
+  punchTitle: "Quand vous naviguez",
+  punchHint: days => plural(L, days, { one: "Temps sur les sites par jour et par heure, sur # jour", other: "Temps sur les sites par jour et par heure, sur # jours" }),
+  punchEmpty: "Ceci se remplit à mesure que TabTime compte votre temps sur les sites.",
+  peakTitle: "Onglets ouverts par jour",
+  peakMost: count => plural(L, count, { one: "Au plus # onglet", other: "Au plus # onglets" }),
+  peakEmpty: "TabTime note le nombre maximal d'onglets ouverts chaque jour, à partir de maintenant.",
+  peakLabel: (days, max) => `Le plus d'onglets ouverts chacun des ${formatNumber(L, days)} derniers jours, jusqu'à ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "au plus # onglet ouvert", other: "au plus # onglets ouverts" }),
+  rankTime: "Plus de temps",
+  siteTime: time => `${time} au total`,
+  sectionTime: "Temps",
+  settingIdle: "Arrêter de compter après",
+  settingIdleHint: "Cette durée sans utiliser la souris ni le clavier.",
+  settingCountAudible: "Continuer à compter quand un onglet joue du son",
+  settingCountAudibleHint: "Pour que les vidéos et les appels comptent même sans toucher à rien.",
+  settingTimeline: "Garder la chronologie pendant",
+  settingTimelineHint: "Le détail derrière chaque jour et Quand vous naviguez.",
+  settingWeekStart: "Les semaines commencent le",
+  weekAuto: day => `Selon la langue (${day})`,
 
   appearance: "Apparence",
   theme: "Thème",

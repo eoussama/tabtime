@@ -87,9 +87,9 @@ export async function loadSnapshot(): Promise<TSnapshot> {
  * @returns The activity data
  */
 export async function loadActivity(): Promise<TActivityData> {
-  const { activity, sites } = await readAll();
+  const { activity, sites, timelines } = await readAll();
 
-  return { activity, sites };
+  return { activity, sites, timelines };
 }
 
 /**

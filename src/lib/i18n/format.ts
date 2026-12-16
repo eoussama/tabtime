@@ -57,6 +57,40 @@ export function getDateFormat(locale: string, options: Intl.DateTimeFormatOption
 
 /**
  * @description
+ * Get a cached number format, creating it the first time
+ *
+ * @param key - The cache key
+ * @param create - Creates the format
+ * @returns The format
+ */
+function getNumberFormat(key: string, create: () => Intl.NumberFormat): Intl.NumberFormat {
+  let format = numberFormats.get(key);
+
+  if (!format) {
+    format = create();
+    numberFormats.set(key, format);
+  }
+
+  return format;
+}
+
+/**
+ * @description
+ * Format a change in percent for a language, with its sign
+ *
+ * @example
+ * formatChange("en", 25); // "+25%"
+ *
+ * @param locale - The language
+ * @param percent - The change, in percent
+ * @returns The formatted change
+ */
+export function formatChange(locale: string, percent: number): string {
+  return getNumberFormat(`${locale}:change`, () => new Intl.NumberFormat(locale, { style: "percent", signDisplay: "exceptZero" })).format(percent / 100);
+}
+
+/**
+ * @description
  * Format a number for a language
  *
  * @param locale - The language
@@ -64,15 +98,9 @@ export function getDateFormat(locale: string, options: Intl.DateTimeFormatOption
  * @returns The formatted number
  */
 export function formatNumber(locale: string, value: number): string {
-  let format = numberFormats.get(locale);
-
-  if (!format) {
-    format = new Intl.NumberFormat(locale);
-    numberFormats.set(locale, format);
-  }
-
-  return format.format(value);
+  return getNumberFormat(locale, () => new Intl.NumberFormat(locale)).format(value);
 }
+
 
 /**
  * @description

@@ -1,6 +1,6 @@
 import type { TDurationUnit, TRankWords } from "../format.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -81,13 +81,13 @@ export const en = {
   statOldestHint: "open the longest",
   statMedian: "Median age",
   statMedianHint: "half are younger",
-  activityTitle: "Activity in the last year",
+  activityTitle: "Activity by day",
   totalVisits: "Tab visits",
   totalOpened: "Sites opened",
   totalDays: "Active days",
   heatmapLabel: (visits: number, opened: number, days: number): string =>
-    `Activity over the last year: ${formatNumber(L, visits)} tab visits and ${formatNumber(L, opened)} sites opened on ${formatNumber(L, days)} active days`,
-  heatmapHint: "Hover a day to see its activity",
+    `Activity over these weeks: ${formatNumber(L, visits)} tab visits and ${formatNumber(L, opened)} sites opened on ${formatNumber(L, days)} active days`,
+  heatmapHint: "Click a day to see it in detail",
   heatmapEmpty: "Your activity will show up here as you browse.",
   less: "Less",
   more: "More",
@@ -193,6 +193,47 @@ export const en = {
   limitsEmpty: "Set a daily limit for a site from the menu of one of its tabs.",
   removeLimitNamed: (host: string): string => `Remove the limit for ${host}`,
   timeNotCounted: "Time is only counted on websites.",
+  // Activity details
+  totalTime: "Time on sites",
+  heatmapEarlier: "Earlier weeks",
+  heatmapLater: "Later weeks",
+  dayToday: "Today",
+  dayPrevious: "Previous day",
+  dayNext: "Next day",
+  daySummary: (time: string, visits: number, opened: number): string =>
+    `${time} on sites · ${plural(L, visits, { one: "# tab visit", other: "# tab visits" })} · ${plural(L, opened, { one: "# site opened", other: "# sites opened" })}`,
+  timelineLabel: (count: number): string => plural(L, count, { one: "The day's timeline, with # stretch on a site", other: "The day's timeline, with # stretches on sites" }),
+  timelineNone: "No timeline for this day: time on sites was not counted yet.",
+  timelineGone: (days: number): string => plural(L, days, { one: "Timelines are kept for # day, and this day is older.", other: "Timelines are kept for # days, and this day is older." }),
+  dayEmpty: "Nothing happened on this day.",
+  daySites: "By site",
+  dayOrder: "In order",
+  weekTitle: "This week",
+  weekNoCompare: "Nothing last week",
+  weekChange: (percent: number): string => `${formatChange(L, percent)} on last week`,
+  weekTopSite: (host: string, amount: string): string => `Top site: ${host}, ${amount}`,
+  weekBusiest: (day: string): string => `Busiest day: ${day}`,
+  punchTitle: "When you browse",
+  punchHint: (days: number): string => plural(L, days, { one: "Time on sites by weekday and hour, over # day", other: "Time on sites by weekday and hour, over # days" }),
+  punchEmpty: "This fills in as TabTime counts your time on sites.",
+  peakTitle: "Open tabs per day",
+  peakMost: (count: number): string => plural(L, count, { one: "At most # tab", other: "At most # tabs" }),
+  peakEmpty: "TabTime notes the most tabs you have open each day, from now on.",
+  peakLabel: (days: number, max: number): string => `The most tabs open on each of the last ${formatNumber(L, days)} days, up to ${formatNumber(L, max)}`,
+  peakDay: (count: number): string => plural(L, count, { one: "at most # tab open", other: "at most # tabs open" }),
+  rankTime: "Most time",
+  siteTime: (time: string): string => `${time} in total`,
+
+  // Settings: time
+  sectionTime: "Time",
+  settingIdle: "Stop counting after",
+  settingIdleHint: "This long without using the mouse or keyboard.",
+  settingCountAudible: "Keep counting while a tab plays sound",
+  settingCountAudibleHint: "So videos and calls count even when you sit back.",
+  settingTimeline: "Keep the timeline for",
+  settingTimelineHint: "The detail behind each day and When you browse.",
+  settingWeekStart: "Weeks start on",
+  weekAuto: (day: string): string => `Language default (${day})`,
 
   // Settings
   appearance: "Appearance",

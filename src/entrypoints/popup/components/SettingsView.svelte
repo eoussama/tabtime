@@ -15,8 +15,11 @@
   import { Button } from "@/lib/components/ui/button";
   import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
-  import { BADGE_MODES, FORGOTTEN_CHOICES, LIMIT_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES } from "@/lib/constants/settings.constant";
+  import { BADGE_MODES, FORGOTTEN_CHOICES, IDLE_CHOICES, LIMIT_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES, TIMELINE_CHOICES, WEEK_STARTS } from "@/lib/constants/settings.constant";
+  import { DAY } from "@/lib/constants/time.constant";
   import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
+  import { resolveWeekStart } from "@/lib/helpers/settings.helper";
+  import { getDateFormat } from "@/lib/i18n/format";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
   import { readLimits, writeLimit } from "@/lib/services/settings.service";
   import { watchStorage } from "@/lib/services/snapshot.service";
@@ -57,6 +60,13 @@
   ]);
 
   let limits = $state.raw<TLimits>({});
+
+  // Weekday names, from a week of January 2026 that starts on Sunday the 4th.
+  const weekdayName = (day: number): string => getDateFormat(i18n.locale, { weekday: "long" }).format(new Date(2026, 0, 4 + day));
+  const weekStarts = $derived(WEEK_STARTS.map(value => ({
+    value,
+    label: value === "auto" ? t.weekAuto(weekdayName(resolveWeekStart("auto", i18n.locale))) : weekdayName(resolveWeekStart(value, i18n.locale)),
+  })));
 
   const limitList = $derived(Object.entries(limits).sort(([a], [b]) => a.localeCompare(b)));
 
@@ -141,6 +151,36 @@
         <Switch id="setting-sleep-pinned" checked={settings.current.sleepPinned} onCheckedChange={value => settings.update({ sleepPinned: value })} />
       </SettingRow>
     {/if}
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="time-title">
+    <h2 id="time-title" class="py-1 text-sm font-medium">{t.sectionTime}</h2>
+
+    <SettingRow label={t.settingIdle} hint={t.settingIdleHint}>
+      <ChoiceSelect
+        value={settings.current.idleAfter}
+        options={IDLE_CHOICES.map(value => ({ value, label: fmt.span(value) }))}
+        label={t.settingIdle}
+        onchange={value => settings.update({ idleAfter: value })}
+      />
+    </SettingRow>
+
+    <SettingRow label={t.settingCountAudible} hint={t.settingCountAudibleHint} id="setting-count-audible">
+      <Switch id="setting-count-audible" checked={settings.current.countAudible} onCheckedChange={value => settings.update({ countAudible: value })} />
+    </SettingRow>
+
+    <SettingRow label={t.settingTimeline} hint={t.settingTimelineHint}>
+      <ChoiceSelect
+        value={settings.current.timelineDays}
+        options={TIMELINE_CHOICES.map(value => ({ value, label: fmt.span(value * DAY) }))}
+        label={t.settingTimeline}
+        onchange={value => settings.update({ timelineDays: value })}
+      />
+    </SettingRow>
+
+    <SettingRow label={t.settingWeekStart}>
+      <ChoiceSelect value={settings.current.weekStart} options={weekStarts} label={t.settingWeekStart} onchange={value => settings.update({ weekStart: value })} class="w-48" />
+    </SettingRow>
   </section>
 
   <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="toolbar-title">

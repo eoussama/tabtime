@@ -23,14 +23,25 @@
   const { sites, ranking, selected, favicons, onselect }: TProps = $props();
 
 
+  // Sites from before time was counted have none.
+  const valueOf = (site: TSite): number => (ranking === "time" ? (site.time ?? 0) : site[ranking]);
+
   const top = $derived(
     sites
-      .filter(site => site[ranking] > 0)
-      .sort((a, b) => b[ranking] - a[ranking] || b.lastSeenAt - a.lastSeenAt)
+      .filter(site => valueOf(site) > 0)
+      .sort((a, b) => valueOf(b) - valueOf(a) || b.lastSeenAt - a.lastSeenAt)
       .slice(0, 8),
   );
 
-  const max = $derived(Math.max(1, top[0]?.[ranking] ?? 1));
+  const max = $derived(Math.max(1, top[0] ? valueOf(top[0]) : 1));
+
+  function describe(site: TSite): string {
+    if (ranking === "time") {
+      return i18n.t.siteTime(fmt.duration(site.time ?? 0));
+    }
+
+    return ranking === "visits" ? i18n.t.siteVisits(site.visits) : i18n.t.siteOpened(site.opened);
+  }
 </script>
 
 {#if top.length === 0}
@@ -38,7 +49,7 @@
 {:else}
   <ol class="m-0 list-none p-0">
     {#each top as site (site.host)}
-      {@const count = ranking === "visits" ? i18n.t.siteVisits(site.visits) : i18n.t.siteOpened(site.opened)}
+      {@const count = describe(site)}
       <li>
         <Tooltip.Trigger
           tether={tooltip}
@@ -50,9 +61,9 @@
           <Favicon src={site.favicon ?? favicons[site.host] ?? null} label={site.host} />
           <span class="truncate text-start" dir="ltr">{site.host}</span>
           <span class="h-1.5 overflow-hidden rounded-full bg-muted">
-            <span class="block h-full rounded-full bg-brand" style:width="{(site[ranking] / max) * 100}%"></span>
+            <span class="block h-full rounded-full bg-brand" style:width="{(valueOf(site) / max) * 100}%"></span>
           </span>
-          <span class="text-end text-xs text-muted-foreground tabular-nums">{fmt.number(site[ranking])}</span>
+          <span class="text-end text-xs whitespace-nowrap text-muted-foreground tabular-nums">{ranking === "time" ? fmt.compact(valueOf(site)) : fmt.number(valueOf(site))}</span>
         </Tooltip.Trigger>
       </li>
     {/each}

@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { MAIN_VIEWS, RANKINGS, SORT_MODES } from "../constants/ui.constant.ts";
 
-import type { TDays, TSite } from "./activity.type.ts";
+import type { TDayKey, TDays, TSite, TTimeline } from "./activity.type.ts";
 
 
 
@@ -66,6 +66,12 @@ export type TSnapshot = {
 export type TActivityData = {
   activity: TDays;
   sites: Array<TSite>;
+
+  /**
+   * @description
+   * The timelines kept, keyed by day
+   */
+  timelines: Record<TDayKey, TTimeline>;
 };
 
 /**

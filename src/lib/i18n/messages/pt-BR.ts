@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -72,13 +72,13 @@ export const ptBR: TMessages = {
   statOldestHint: "aberta há mais tempo",
   statMedian: "Idade mediana",
   statMedianHint: "metade é mais nova",
-  activityTitle: "Atividade no último ano",
+  activityTitle: "Atividade por dia",
   totalVisits: "Visitas às abas",
   totalOpened: "Sites abertos",
   totalDays: "Dias ativos",
   heatmapLabel: (visits, opened, days) =>
-    `Atividade no último ano: ${formatNumber(L, visits)} visitas às abas e ${formatNumber(L, opened)} sites abertos em ${formatNumber(L, days)} dias ativos`,
-  heatmapHint: "Passe o mouse sobre um dia para ver a atividade",
+    `Atividade nestas semanas: ${formatNumber(L, visits)} visitas às abas e ${formatNumber(L, opened)} sites abertos em ${formatNumber(L, days)} dias ativos`,
+  heatmapHint: "Clique em um dia para vê-lo em detalhe",
   heatmapEmpty: "Sua atividade aparecerá aqui conforme você navega.",
   less: "Menos",
   more: "Mais",
@@ -178,6 +178,44 @@ export const ptBR: TMessages = {
   limitsEmpty: "Defina um limite diário para um site no menu de uma das abas dele.",
   removeLimitNamed: host => `Remover o limite de ${host}`,
   timeNotCounted: "O tempo só é contado em sites.",
+  totalTime: "Tempo em sites",
+  heatmapEarlier: "Semanas anteriores",
+  heatmapLater: "Semanas seguintes",
+  dayToday: "Hoje",
+  dayPrevious: "Dia anterior",
+  dayNext: "Próximo dia",
+  daySummary: (time, visits, opened) =>
+    `${time} em sites · ${plural(L, visits, { one: "# visita às abas", other: "# visitas às abas" })} · ${plural(L, opened, { one: "# site aberto", other: "# sites abertos" })}`,
+  timelineLabel: count => plural(L, count, { one: "Linha do tempo do dia, com # trecho em um site", other: "Linha do tempo do dia, com # trechos em sites" }),
+  timelineNone: "Sem linha do tempo para este dia: o tempo em sites ainda não era contado.",
+  timelineGone: days => plural(L, days, { one: "As linhas do tempo são guardadas por # dia, e este dia é mais antigo.", other: "As linhas do tempo são guardadas por # dias, e este dia é mais antigo." }),
+  dayEmpty: "Nada aconteceu neste dia.",
+  daySites: "Por site",
+  dayOrder: "Em ordem",
+  weekTitle: "Esta semana",
+  weekNoCompare: "Nada na semana passada",
+  weekChange: percent => `${formatChange(L, percent)} em relação à semana passada`,
+  weekTopSite: (host, amount) => `Site principal: ${host}, ${amount}`,
+  weekBusiest: day => `Dia mais ativo: ${day}`,
+  punchTitle: "Quando você navega",
+  punchHint: days => plural(L, days, { one: "Tempo em sites por dia e hora, em # dia", other: "Tempo em sites por dia e hora, em # dias" }),
+  punchEmpty: "Isto se preenche conforme o TabTime conta seu tempo em sites.",
+  peakTitle: "Abas abertas por dia",
+  peakMost: count => plural(L, count, { one: "No máximo # aba", other: "No máximo # abas" }),
+  peakEmpty: "O TabTime anota o máximo de abas abertas a cada dia, a partir de agora.",
+  peakLabel: (days, max) => `O máximo de abas abertas em cada um dos últimos ${formatNumber(L, days)} dias, até ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "no máximo # aba aberta", other: "no máximo # abas abertas" }),
+  rankTime: "Mais tempo",
+  siteTime: time => `${time} no total`,
+  sectionTime: "Tempo",
+  settingIdle: "Parar de contar após",
+  settingIdleHint: "Esse tempo sem usar o mouse ou o teclado.",
+  settingCountAudible: "Continuar contando enquanto uma aba toca som",
+  settingCountAudibleHint: "Para que vídeos e chamadas contem mesmo sem você mexer em nada.",
+  settingTimeline: "Guardar a linha do tempo por",
+  settingTimelineHint: "O detalhe de cada dia e de Quando você navega.",
+  settingWeekStart: "As semanas começam no",
+  weekAuto: day => `Conforme o idioma (${day})`,
 
   appearance: "Aparência",
   theme: "Tema",

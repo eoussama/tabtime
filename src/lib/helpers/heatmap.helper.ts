@@ -3,6 +3,7 @@ import type { TDayCounts, TDayKey, TDays } from "../types/activity.type.ts";
 import { getDateFormat } from "../i18n/format.ts";
 import { getTotal } from "./activity.helper.ts";
 import { addDays, toDayKey } from "./date.helper.ts";
+import { startOfWeek } from "./insights.helper.ts";
 
 
 
@@ -67,19 +68,55 @@ function quantileOf(sorted: Array<number>, quantile: number): number {
 
 /**
  * @description
- * Build a calendar heatmap ending with the current week.
- * Weeks start on Sunday, and levels follow the quartiles of the active days,
- * so one busy day does not wash out the rest.
+ * What a heatmap shows
+ */
+export type THeatmapOptions = {
+  /**
+   * @description
+   * A day of the last week shown
+   */
+  end: Date;
+
+  today: Date;
+
+  /**
+   * @description
+   * Number of weeks shown, one column each
+   */
+  weekCount: number;
+
+  /**
+   * @description
+   * The language of the month labels
+   */
+  locale: string;
+
+  /**
+   * @description
+   * The day weeks start on, 0 being Sunday
+   */
+  weekStart: number;
+
+  /**
+   * @description
+   * How many week columns a month label needs, so labels never overlap
+   */
+  labelColumns: (label: string) => number;
+};
+
+/**
+ * @description
+ * Build a calendar heatmap, one column per week, ending with the week of a given day.
+ * Levels follow the quartiles of the active days, so one busy day does not wash out the rest.
  *
  * @param days - The daily counts
- * @param today - The current date
- * @param weekCount - The number of weeks to show
- * @param locale - The language of the month labels
+ * @param options - What the heatmap shows
  * @returns The heatmap
  */
-export function buildHeatmap(days: TDays, today: Date, weekCount: number, locale: string): THeatmap {
+export function buildHeatmap(days: TDays, options: THeatmapOptions): THeatmap {
+  const { end, today, weekCount, locale, weekStart, labelColumns } = options;
   const todayKey = toDayKey(today);
-  const start = addDays(today, -today.getDay() - (weekCount - 1) * 7);
+  const start = addDays(startOfWeek(end, weekStart), -(weekCount - 1) * 7);
   const monthFormat = getDateFormat(locale, { month: "short" });
 
   const values = Array.from({ length: weekCount * 7 }, (_, offset) => {
@@ -117,9 +154,9 @@ export function buildHeatmap(days: TDays, today: Date, weekCount: number, locale
 
     const last = months.at(-1);
 
-    // A label takes about one week column per character, at least four. When the next one would overlap it,
-    // a cut-off first month at the edge gives way; otherwise the next label is skipped.
-    if (last && column - last.column < Math.max(4, last.label.length + 1)) {
+    // When the next label would overlap this one, a cut-off first month at the edge gives way;
+    // otherwise the next label is skipped.
+    if (last && column - last.column < labelColumns(last.label)) {
       if (last.column !== 0) {
         return;
       }

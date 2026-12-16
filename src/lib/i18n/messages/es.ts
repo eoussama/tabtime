@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -72,13 +72,13 @@ export const es: TMessages = {
   statOldestHint: "abierta más tiempo",
   statMedian: "Edad mediana",
   statMedianHint: "la mitad son más nuevas",
-  activityTitle: "Actividad del último año",
+  activityTitle: "Actividad por día",
   totalVisits: "Visitas a pestañas",
   totalOpened: "Sitios abiertos",
   totalDays: "Días activos",
   heatmapLabel: (visits, opened, days) =>
-    `Actividad del último año: ${formatNumber(L, visits)} visitas a pestañas y ${formatNumber(L, opened)} sitios abiertos en ${formatNumber(L, days)} días activos`,
-  heatmapHint: "Pasa el cursor sobre un día para ver su actividad",
+    `Actividad de estas semanas: ${formatNumber(L, visits)} visitas a pestañas y ${formatNumber(L, opened)} sitios abiertos en ${formatNumber(L, days)} días activos`,
+  heatmapHint: "Haz clic en un día para verlo en detalle",
   heatmapEmpty: "Tu actividad aparecerá aquí mientras navegas.",
   less: "Menos",
   more: "Más",
@@ -178,6 +178,44 @@ export const es: TMessages = {
   limitsEmpty: "Pon un límite diario a un sitio desde el menú de una de sus pestañas.",
   removeLimitNamed: host => `Quitar el límite de ${host}`,
   timeNotCounted: "El tiempo solo se cuenta en sitios web.",
+  totalTime: "Tiempo en sitios",
+  heatmapEarlier: "Semanas anteriores",
+  heatmapLater: "Semanas siguientes",
+  dayToday: "Hoy",
+  dayPrevious: "Día anterior",
+  dayNext: "Día siguiente",
+  daySummary: (time, visits, opened) =>
+    `${time} en sitios · ${plural(L, visits, { one: "# visita a pestañas", other: "# visitas a pestañas" })} · ${plural(L, opened, { one: "# sitio abierto", other: "# sitios abiertos" })}`,
+  timelineLabel: count => plural(L, count, { one: "Cronología del día, con # tramo en un sitio", other: "Cronología del día, con # tramos en sitios" }),
+  timelineNone: "No hay cronología para este día: el tiempo en sitios aún no se contaba.",
+  timelineGone: days => plural(L, days, { one: "Las cronologías se guardan # día, y este día es más antiguo.", other: "Las cronologías se guardan # días, y este día es más antiguo." }),
+  dayEmpty: "No pasó nada este día.",
+  daySites: "Por sitio",
+  dayOrder: "En orden",
+  weekTitle: "Esta semana",
+  weekNoCompare: "Nada la semana pasada",
+  weekChange: percent => `${formatChange(L, percent)} frente a la semana pasada`,
+  weekTopSite: (host, amount) => `Sitio principal: ${host}, ${amount}`,
+  weekBusiest: day => `Día con más actividad: ${day}`,
+  punchTitle: "Cuándo navegas",
+  punchHint: days => plural(L, days, { one: "Tiempo en sitios por día y hora, en # día", other: "Tiempo en sitios por día y hora, en # días" }),
+  punchEmpty: "Esto se llena a medida que TabTime cuenta tu tiempo en sitios.",
+  peakTitle: "Pestañas abiertas por día",
+  peakMost: count => plural(L, count, { one: "Como mucho # pestaña", other: "Como mucho # pestañas" }),
+  peakEmpty: "TabTime anota el máximo de pestañas abiertas cada día, desde ahora.",
+  peakLabel: (days, max) => `El máximo de pestañas abiertas en cada uno de los últimos ${formatNumber(L, days)} días, hasta ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "como mucho # pestaña abierta", other: "como mucho # pestañas abiertas" }),
+  rankTime: "Más tiempo",
+  siteTime: time => `${time} en total`,
+  sectionTime: "Tiempo",
+  settingIdle: "Dejar de contar tras",
+  settingIdleHint: "Este tiempo sin usar el ratón ni el teclado.",
+  settingCountAudible: "Seguir contando si una pestaña reproduce sonido",
+  settingCountAudibleHint: "Para que los vídeos y las llamadas cuenten aunque no toques nada.",
+  settingTimeline: "Guardar la cronología durante",
+  settingTimelineHint: "El detalle de cada día y de Cuándo navegas.",
+  settingWeekStart: "Las semanas empiezan el",
+  weekAuto: day => `Según el idioma (${day})`,
 
   appearance: "Apariencia",
   theme: "Tema",

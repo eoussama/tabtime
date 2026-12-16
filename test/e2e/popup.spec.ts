@@ -107,8 +107,19 @@ test("counts visits and opens in the Activity view", async ({ context, openPopup
   const popup = await openPopup();
 
   await popup.getByRole("tab", { name: "Activity" }).click();
-  await expect(popup.getByRole("region", { name: "Activity in the last year" })).toBeVisible();
+  await expect(popup.getByRole("region", { name: "Activity by day" })).toBeVisible();
+  await expect(popup.getByRole("region", { name: "This week" })).toBeVisible();
   await expect.poll(async () => (await stored(popup))["site:localhost"]?.visits ?? 0).toBeGreaterThan(0);
+
+  // The day panel shows today until another day is picked.
+  const today = popup.locator("#day-title");
+
+  await expect(today).toHaveText(new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date()));
+  await popup.getByRole("button", { name: "Previous day" }).click();
+  await expect(today).not.toHaveText(new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date()));
+  await popup.getByRole("button", { name: "Today" }).click();
+
+  await popup.getByRole("tab", { name: "Most visited" }).click();
   await expect(popup.getByRole("button", { name: /localhost/ })).toBeVisible();
 });
 

@@ -63,6 +63,18 @@ const SAMPLES: Record<string, Array<unknown>> = {
   limitReachedTitle: ["github.com"],
   limitReachedMessage: ["32m", "30m"],
   removeLimitNamed: ["github.com"],
+  daySummary: ["2h", 3, 1],
+  timelineLabel: [4],
+  timelineGone: [30],
+  weekChange: [25],
+  weekTopSite: ["github.com", "2h"],
+  weekBusiest: ["Monday"],
+  punchHint: [19],
+  peakMost: [48],
+  peakLabel: [30, 48],
+  peakDay: [12],
+  siteTime: ["2h"],
+  weekAuto: ["Monday"],
 };
 
 // Messages that name the # character itself, rather than holding a plural placeholder.

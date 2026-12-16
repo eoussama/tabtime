@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -72,13 +72,13 @@ export const it: TMessages = {
   statOldestHint: "aperta più a lungo",
   statMedian: "Età mediana",
   statMedianHint: "metà sono più recenti",
-  activityTitle: "Attività dell'ultimo anno",
+  activityTitle: "Attività per giorno",
   totalVisits: "Visite alle schede",
   totalOpened: "Siti aperti",
   totalDays: "Giorni attivi",
   heatmapLabel: (visits, opened, days) =>
-    `Attività dell'ultimo anno: ${formatNumber(L, visits)} visite alle schede e ${formatNumber(L, opened)} siti aperti in ${formatNumber(L, days)} giorni attivi`,
-  heatmapHint: "Passa sopra un giorno per vederne l'attività",
+    `Attività di queste settimane: ${formatNumber(L, visits)} visite alle schede e ${formatNumber(L, opened)} siti aperti in ${formatNumber(L, days)} giorni attivi`,
+  heatmapHint: "Clicca su un giorno per vederlo nel dettaglio",
   heatmapEmpty: "La tua attività apparirà qui mentre navighi.",
   less: "Meno",
   more: "Più",
@@ -178,6 +178,44 @@ export const it: TMessages = {
   limitsEmpty: "Imposta un limite giornaliero per un sito dal menu di una delle sue schede.",
   removeLimitNamed: host => `Rimuovi il limite di ${host}`,
   timeNotCounted: "Il tempo si conta solo sui siti web.",
+  totalTime: "Tempo sui siti",
+  heatmapEarlier: "Settimane precedenti",
+  heatmapLater: "Settimane successive",
+  dayToday: "Oggi",
+  dayPrevious: "Giorno precedente",
+  dayNext: "Giorno successivo",
+  daySummary: (time, visits, opened) =>
+    `${time} sui siti · ${plural(L, visits, { one: "# visita alle schede", other: "# visite alle schede" })} · ${plural(L, opened, { one: "# sito aperto", other: "# siti aperti" })}`,
+  timelineLabel: count => plural(L, count, { one: "Cronologia del giorno, con # tratto su un sito", other: "Cronologia del giorno, con # tratti sui siti" }),
+  timelineNone: "Nessuna cronologia per questo giorno: il tempo sui siti non era ancora contato.",
+  timelineGone: days => plural(L, days, { one: "Le cronologie si tengono per # giorno, e questo giorno è più vecchio.", other: "Le cronologie si tengono per # giorni, e questo giorno è più vecchio." }),
+  dayEmpty: "Non è successo niente questo giorno.",
+  daySites: "Per sito",
+  dayOrder: "In ordine",
+  weekTitle: "Questa settimana",
+  weekNoCompare: "Niente la settimana scorsa",
+  weekChange: percent => `${formatChange(L, percent)} rispetto alla settimana scorsa`,
+  weekTopSite: (host, amount) => `Sito principale: ${host}, ${amount}`,
+  weekBusiest: day => `Giorno più attivo: ${day}`,
+  punchTitle: "Quando navighi",
+  punchHint: days => plural(L, days, { one: "Tempo sui siti per giorno e ora, su # giorno", other: "Tempo sui siti per giorno e ora, su # giorni" }),
+  punchEmpty: "Si riempie man mano che TabTime conta il tuo tempo sui siti.",
+  peakTitle: "Schede aperte al giorno",
+  peakMost: count => plural(L, count, { one: "Al massimo # scheda", other: "Al massimo # schede" }),
+  peakEmpty: "TabTime annota il massimo di schede aperte ogni giorno, da ora in poi.",
+  peakLabel: (days, max) => `Il massimo di schede aperte in ciascuno degli ultimi ${formatNumber(L, days)} giorni, fino a ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "al massimo # scheda aperta", other: "al massimo # schede aperte" }),
+  rankTime: "Più tempo",
+  siteTime: time => `${time} in totale`,
+  sectionTime: "Tempo",
+  settingIdle: "Smetti di contare dopo",
+  settingIdleHint: "Questo tempo senza usare mouse o tastiera.",
+  settingCountAudible: "Continua a contare se una scheda riproduce audio",
+  settingCountAudibleHint: "Così video e chiamate contano anche se non tocchi nulla.",
+  settingTimeline: "Tieni la cronologia per",
+  settingTimelineHint: "Il dettaglio di ogni giorno e di Quando navighi.",
+  settingWeekStart: "Le settimane iniziano di",
+  weekAuto: day => `Secondo la lingua (${day})`,
 
   appearance: "Aspetto",
   theme: "Tema",

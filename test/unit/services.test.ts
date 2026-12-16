@@ -172,10 +172,10 @@ describe("snapshot service", () => {
     expect(send).toHaveBeenCalledWith({ type: "clear-activity" });
   });
 
-  it("loads the activity and the sites separately from the tabs", async () => {
-    await browser.storage.local.set({ "tabs": {}, "activity": { "2026-01-01": { opened: 1, visits: 0 } }, "site:a.com": { host: "a.com" } });
+  it("loads the activity, the sites and the timelines separately from the tabs", async () => {
+    await browser.storage.local.set({ "tabs": {}, "activity": { "2026-01-01": { opened: 1, visits: 0 } }, "site:a.com": { host: "a.com" }, "timeline:2026-01-01": [["a.com", 1, 2]] });
 
-    expect(await loadActivity()).toEqual({ activity: { "2026-01-01": { opened: 1, visits: 0 } }, sites: [{ host: "a.com" }] });
+    expect(await loadActivity()).toEqual({ activity: { "2026-01-01": { opened: 1, visits: 0 } }, sites: [{ host: "a.com" }], timelines: { "2026-01-01": [["a.com", 1, 2]] } });
   });
 
   it("watches local storage only, with the keys that changed, until stopped", async () => {

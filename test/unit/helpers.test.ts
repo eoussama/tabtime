@@ -116,15 +116,29 @@ describe("activity", () => {
 
 describe("buildHeatmap", () => {
   const today = new Date(2026, 11, 15);
+  const wide = (label: string) => Math.max(4, label.length + 1);
+  const options = { end: today, today, weekCount: 53, locale: "en", weekStart: 0, labelColumns: wide };
 
-  it("ends with the current week, starting on Sunday", () => {
-    const heatmap = buildHeatmap({}, today, 53, "en");
+  it("ends with the week of the given day, starting on the chosen day", () => {
+    const heatmap = buildHeatmap({}, options);
     const last = heatmap.weeks.at(-1);
 
     assert.equal(heatmap.weeks.length, 53);
     assert.equal(heatmap.weeks[0]?.[0]?.date.getDay(), 0);
     assert.ok(last?.some(cell => cell.key === "2026-12-15" && !cell.future));
     assert.ok(last?.some(cell => cell.key === "2026-12-19" && cell.future));
+
+    const monday = buildHeatmap({}, { ...options, weekStart: 1, weekCount: 2 });
+
+    assert.equal(monday.weeks[0]?.[0]?.key, "2026-12-07");
+    assert.equal(monday.weeks[1]?.[6]?.key, "2026-12-20");
+  });
+
+  it("shows earlier weeks, all in the past", () => {
+    const heatmap = buildHeatmap({}, { ...options, end: new Date(2026, 9, 1), weekCount: 4 });
+
+    assert.equal(heatmap.weeks.at(-1)?.at(-1)?.key, "2026-10-03");
+    assert.ok(heatmap.weeks.flat().every(cell => !cell.future));
   });
 
   it("levels days by quartile and totals the active ones", () => {
@@ -133,7 +147,7 @@ describe("buildHeatmap", () => {
       "2026-12-02": { opened: 2, visits: 0 },
       "2026-12-03": { opened: 3, visits: 0 },
       "2026-12-04": { opened: 100, visits: 0 },
-    }, today, 53, "en");
+    }, options);
 
     const levels = heatmap.weeks.flat().filter(cell => cell.total > 0).map(cell => cell.level);
 
@@ -144,18 +158,18 @@ describe("buildHeatmap", () => {
   });
 
   it("gives long month names more room, so labels never overlap", () => {
-    const heatmap = buildHeatmap({}, today, 53, "ar");
+    const heatmap = buildHeatmap({}, { ...options, locale: "ar" });
 
     assert.ok(heatmap.months.length >= 5, `only ${heatmap.months.length} labels`);
     heatmap.months.slice(1).forEach((month, index) => {
       const previous = heatmap.months[index]!;
 
-      assert.ok(month.column - previous.column >= Math.max(4, previous.label.length + 1));
+      assert.ok(month.column - previous.column >= wide(previous.label));
     });
   });
 
   it("labels months without crowding them", () => {
-    const heatmap = buildHeatmap({}, today, 53, "en-US");
+    const heatmap = buildHeatmap({}, { ...options, locale: "en-US" });
 
     assert.ok(heatmap.months.length >= 11);
     heatmap.months.slice(1).forEach((month, index) => {

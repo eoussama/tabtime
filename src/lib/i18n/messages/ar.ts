@@ -1,7 +1,7 @@
 import type { TDurationUnit } from "../format.ts";
 import type { TMessages } from "./en.ts";
 
-import { formatNumber, plural } from "../format.ts";
+import { formatChange, formatNumber, plural } from "../format.ts";
 
 
 
@@ -106,13 +106,13 @@ export const ar: TMessages = {
   statOldestHint: "مفتوح لأطول مدة",
   statMedian: "العمر الوسيط",
   statMedianHint: "نصفها أحدث",
-  activityTitle: "النشاط خلال العام الماضي",
+  activityTitle: "النشاط حسب اليوم",
   totalVisits: "زيارات التبويبات",
   totalOpened: "المواقع المفتوحة",
   totalDays: "الأيام النشطة",
   heatmapLabel: (visits, opened, days) =>
-    `النشاط خلال العام الماضي: ${formatNumber(L, visits)} زيارة للتبويبات و${formatNumber(L, opened)} موقعًا مفتوحًا خلال ${formatNumber(L, days)} يومًا نشطًا`,
-  heatmapHint: "مرّر فوق يوم لرؤية نشاطه",
+    `النشاط خلال هذه الأسابيع: ${formatNumber(L, visits)} زيارة للتبويبات و${formatNumber(L, opened)} موقعًا مفتوحًا خلال ${formatNumber(L, days)} يومًا نشطًا`,
+  heatmapHint: "انقر على يوم لعرض تفاصيله",
   heatmapEmpty: "سيظهر نشاطك هنا أثناء التصفح.",
   less: "أقل",
   more: "أكثر",
@@ -272,6 +272,44 @@ export const ar: TMessages = {
   limitsEmpty: "عيّن حدًا يوميًا لموقع من قائمة أحد تبويباته.",
   removeLimitNamed: host => `إزالة حد ${host}`,
   timeNotCounted: "يُحسب الوقت على المواقع فقط.",
+  totalTime: "الوقت على المواقع",
+  heatmapEarlier: "أسابيع سابقة",
+  heatmapLater: "أسابيع لاحقة",
+  dayToday: "اليوم",
+  dayPrevious: "اليوم السابق",
+  dayNext: "اليوم التالي",
+  daySummary: (time, visits, opened) =>
+    `${time} على المواقع · ${plural(L, visits, { one: "زيارة واحدة للتبويبات", two: "زيارتان للتبويبات", few: "# زيارات للتبويبات", many: "# زيارة للتبويبات", other: "# زيارة للتبويبات" })} · ${plural(L, opened, { one: "موقع واحد مفتوح", two: "موقعان مفتوحان", few: "# مواقع مفتوحة", many: "# موقعًا مفتوحًا", other: "# موقع مفتوح" })}`,
+  timelineLabel: count => plural(L, count, { one: "الخط الزمني لليوم، بمقطع واحد على موقع", two: "الخط الزمني لليوم، بمقطعين على مواقع", few: "الخط الزمني لليوم، بـ# مقاطع على مواقع", many: "الخط الزمني لليوم، بـ# مقطعًا على مواقع", other: "الخط الزمني لليوم، بـ# مقطع على مواقع" }),
+  timelineNone: "لا يوجد خط زمني لهذا اليوم: لم يكن الوقت على المواقع يُحسب بعد.",
+  timelineGone: days => plural(L, days, { one: "تُحفظ الخطوط الزمنية يومًا واحدًا، وهذا اليوم أقدم.", two: "تُحفظ الخطوط الزمنية يومين، وهذا اليوم أقدم.", few: "تُحفظ الخطوط الزمنية # أيام، وهذا اليوم أقدم.", many: "تُحفظ الخطوط الزمنية # يومًا، وهذا اليوم أقدم.", other: "تُحفظ الخطوط الزمنية # يوم، وهذا اليوم أقدم." }),
+  dayEmpty: "لم يحدث شيء في هذا اليوم.",
+  daySites: "حسب الموقع",
+  dayOrder: "بالترتيب",
+  weekTitle: "هذا الأسبوع",
+  weekNoCompare: "لا شيء الأسبوع الماضي",
+  weekChange: percent => `${formatChange(L, percent)} مقارنة بالأسبوع الماضي`,
+  weekTopSite: (host, amount) => `الموقع الأول: ${host}، ${amount}`,
+  weekBusiest: day => `أكثر الأيام نشاطًا: ${day}`,
+  punchTitle: "متى تتصفح",
+  punchHint: days => plural(L, days, { one: "الوقت على المواقع حسب اليوم والساعة، خلال يوم واحد", two: "الوقت على المواقع حسب اليوم والساعة، خلال يومين", few: "الوقت على المواقع حسب اليوم والساعة، خلال # أيام", many: "الوقت على المواقع حسب اليوم والساعة، خلال # يومًا", other: "الوقت على المواقع حسب اليوم والساعة، خلال # يوم" }),
+  punchEmpty: "يمتلئ هذا كلما حسب TabTime وقتك على المواقع.",
+  peakTitle: "التبويبات المفتوحة يوميًا",
+  peakMost: count => plural(L, count, { one: "تبويب واحد على الأكثر", two: "تبويبان على الأكثر", few: "# تبويبات على الأكثر", many: "# تبويبًا على الأكثر", other: "# تبويب على الأكثر" }),
+  peakEmpty: "يسجّل TabTime أكبر عدد من التبويبات المفتوحة كل يوم، بدءًا من الآن.",
+  peakLabel: (days, max) => `أكبر عدد من التبويبات المفتوحة في كل يوم من آخر ${formatNumber(L, days)} يومًا، حتى ${formatNumber(L, max)}`,
+  peakDay: count => plural(L, count, { one: "تبويب واحد مفتوح على الأكثر", two: "تبويبان مفتوحان على الأكثر", few: "# تبويبات مفتوحة على الأكثر", many: "# تبويبًا مفتوحًا على الأكثر", other: "# تبويب مفتوح على الأكثر" }),
+  rankTime: "الأكثر وقتًا",
+  siteTime: time => `${time} إجمالًا`,
+  sectionTime: "الوقت",
+  settingIdle: "التوقف عن العد بعد",
+  settingIdleHint: "هذه المدة دون استخدام الفأرة أو لوحة المفاتيح.",
+  settingCountAudible: "مواصلة العد أثناء تشغيل تبويب للصوت",
+  settingCountAudibleHint: "لتُحسب مقاطع الفيديو والمكالمات حتى دون لمس أي شيء.",
+  settingTimeline: "حفظ الخط الزمني لمدة",
+  settingTimelineHint: "التفاصيل خلف كل يوم و«متى تتصفح».",
+  settingWeekStart: "يبدأ الأسبوع يوم",
+  weekAuto: day => `حسب اللغة (${day})`,
 
   appearance: "المظهر",
   theme: "السمة",
