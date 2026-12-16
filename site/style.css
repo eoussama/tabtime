@@ -204,6 +204,8 @@ h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 @media (max-width: 760px) { .stores { grid-template-columns: minmax(0, 1fr); } }
 .store { display: flex; align-items: center; gap: 16px; padding: 22px; text-decoration: none; }
 a.store:hover { box-shadow: 0 0 0 1.5px var(--green); }
+/* A store that is not live yet: muted, and plainly not a link. */
+.store.soon { filter: grayscale(1) opacity(.55); }
 .store svg { flex: none; }
 .store b { display: block; font-size: 17px; }
 .store span { display: block; color: var(--muted); font-size: 14px; }
