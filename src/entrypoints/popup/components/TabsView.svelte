@@ -1,22 +1,26 @@
 <script lang="ts">
+  import type { TTabFilter } from "@/lib/helpers/filter.helper";
   import type { TSnapshot, TSortMode, TTabView } from "@/lib/types/view.type";
 
   import { tryCatch } from "@eoussama/core";
-  import SearchIcon from "@lucide/svelte/icons/search";
   import { onMount, tick } from "svelte";
 
-  import { Input } from "@/lib/components/ui/input";
+  import { Button } from "@/lib/components/ui/button";
   import * as Select from "@/lib/components/ui/select";
-  import { SORT_MODES } from "@/lib/constants/ui.constant";
+  import { DAY, MINUTE } from "@/lib/constants/time.constant";
+  import { SORT_MODES, TAB_FILTERS } from "@/lib/constants/ui.constant";
+  import { countTabFilters, filterTabs, findDuplicates, getExtraCopies, isClosable } from "@/lib/helpers/filter.helper";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
-  import { searchTabs } from "@/lib/helpers/search.helper";
+  import { matchesTerms, searchTabs, toTerms } from "@/lib/helpers/search.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
   import { findClosedTab, restoreSession } from "@/lib/services/sessions.service";
-  import { closeTab, switchToTab } from "@/lib/services/snapshot.service";
-  import { i18n } from "@/lib/state/settings.svelte";
+  import { closeTab, closeTabs, reopenTabs, switchToTab } from "@/lib/services/snapshot.service";
+  import { i18n, settings } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
+  import FilterChips from "./FilterChips.svelte";
+  import SearchBox from "./SearchBox.svelte";
   import TabCard from "./TabCard.svelte";
   import TabRow from "./TabRow.svelte";
 
@@ -31,20 +35,70 @@
 
   let query = $state("");
   let sort = $state<TSortMode>(readPreference("sort", SORT_MODES, SORT_MODES[0]));
+  let filter = $state<TTabFilter>("all");
   let selected = $state(0);
   // Tab shown in the card while hovering or moving through the list, the current tab otherwise.
   let previewId = $state<number | null>(null);
   let closed = $state<ReadonlySet<number>>(new Set());
+  let confirming = $state(false);
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
   let input = $state<HTMLInputElement | null>(null);
   let list = $state<HTMLUListElement>();
 
+  const t = $derived(i18n.t);
   const tabs = $derived(snapshot.tabs.filter(tab => !closed.has(tab.id)));
-  const results = $derived(searchTabs(tabs, query, sort));
+
+  // Filters follow the clock by the minute, so the ticking clock does not recount them every second.
+  const minute = $derived(Math.floor(now / MINUTE) * MINUTE);
+  const context = $derived({
+    now: minute,
+    forgottenAfter: settings.current.forgottenAfter,
+    ignoreHash: settings.current.ignoreHash,
+    currentTabId: snapshot.currentTabId,
+  });
+
+  const counts = $derived(countTabFilters(tabs, context));
+  const filtered = $derived(filterTabs(tabs, filter, context));
+  // Duplicates stay grouped by page; every other filter follows the chosen order.
+  const results = $derived(filter === "duplicates" ? filtered.filter(tab => matchesTerms(tab, toTerms(query))) : searchTabs(filtered, query, sort));
   const byAge = $derived(searchTabs(tabs, "", "oldest"));
   const shown = $derived(tabs.find(tab => tab.id === previewId) ?? tabs.find(tab => tab.id === snapshot.currentTabId));
   const rank = $derived(shown ? byAge.findIndex(tab => tab.id === shown.id) + 1 : 0);
-  const t = $derived(i18n.t);
   const sortLabels = $derived<Record<TSortMode, string>>({ recent: t.sortRecent, oldest: t.sortOldest, newest: t.sortNewest, visits: t.sortVisits });
+
+  const filterItems = $derived(TAB_FILTERS.map(value => ({ value, count: counts[value], label: filterLabel(value) })));
+
+  // What the bulk action of the filter closes, when it has one.
+  const bulk = $derived.by(() => {
+    if (filter === "forgotten") {
+      const closable = filtered.filter(tab => isClosable(tab, snapshot.currentTabId));
+
+      return { tabs: closable, label: t.closeForgotten(closable.length), hint: closable.length < filtered.length ? t.bulkKeepsSome : t.bulkUndoHint };
+    }
+
+    if (filter === "duplicates") {
+      const copies = getExtraCopies(findDuplicates(tabs, context.ignoreHash), snapshot.currentTabId);
+
+      return { tabs: copies, label: t.closeCopies(copies.length), hint: t.bulkCopiesHint };
+    }
+
+    return null;
+  });
+
+  function filterLabel(value: TTabFilter): string {
+    const labels: Record<TTabFilter, string> = {
+      all: t.filterAll,
+      forgotten: t.filterForgotten(Math.round(settings.current.forgottenAfter / DAY)),
+      duplicates: t.filterDuplicates,
+      kept: t.filterKept,
+      pinned: t.filterPinned,
+      audible: t.filterAudible,
+      sleeping: t.filterSleeping,
+      reminders: t.filterReminders,
+    };
+
+    return labels[value];
+  }
 
   function preview(index: number): void {
     selected = index;
@@ -69,15 +123,23 @@
     window.close();
   }
 
-  async function close(tab: TTabView): Promise<void> {
-    closed = new Set([...closed, tab.id]);
-    // Closing the last row would leave the selection past the end of the list.
+  function hide(ids: ReadonlyArray<number>): void {
+    closed = new Set([...closed, ...ids]);
+    // Closing the last rows would leave the selection past the end of the list.
     selected = Math.max(0, Math.min(selected, results.length - 1));
+  }
+
+  function unhide(ids: ReadonlyArray<number>): void {
+    closed = new Set([...closed].filter(id => !ids.includes(id)));
+  }
+
+  async function close(tab: TTabView): Promise<void> {
+    hide([tab.id]);
     const [error] = await tryCatch(closeTab(tab.id));
 
     if (error) {
       console.error("[TabTime] closing the tab failed:", error);
-      closed = new Set([...closed].filter(id => id !== tab.id));
+      unhide([tab.id]);
 
       return;
     }
@@ -95,6 +157,41 @@
     }
   }
 
+  async function closeMany(): Promise<void> {
+    if (!bulk || bulk.tabs.length === 0) {
+      return;
+    }
+
+    if (!confirming) {
+      confirming = true;
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(() => (confirming = false), 4000);
+
+      return;
+    }
+
+    clearTimeout(confirmTimer);
+    confirming = false;
+
+    const targets = bulk.tabs;
+    const ids = targets.map(tab => tab.id);
+
+    hide(ids);
+    const [error] = await tryCatch(closeTabs(targets));
+
+    if (error) {
+      console.error("[TabTime] closing tabs failed:", error);
+      unhide(ids);
+
+      return;
+    }
+
+    toast.show(t.closedCount(targets.length), {
+      label: t.undo,
+      run: () => void reopenTabs(targets).then(reopened => !reopened && toast.show(t.reopenFailed)),
+    });
+  }
+
   function onsearch(): void {
     selected = 0;
     previewId = null;
@@ -103,6 +200,13 @@
 
   function onsort(next: string): void {
     writePreference("sort", next);
+    onsearch();
+    input?.focus();
+  }
+
+  function onfilter(next: TTabFilter): void {
+    filter = next;
+    confirming = false;
     onsearch();
     input?.focus();
   }
@@ -164,6 +268,8 @@
 
   onMount(() => {
     input?.focus();
+
+    return () => clearTimeout(confirmTimer);
   });
 </script>
 
@@ -174,24 +280,7 @@
 {/if}
 
 <div class="flex flex-none gap-2 px-4 pt-3 pb-2">
-  <div class="relative min-w-0 flex-1">
-    <SearchIcon class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-    <Input
-      bind:ref={input}
-      bind:value={query}
-      type="search"
-      class="peer h-9 ps-8 pe-8 text-sm [&::-webkit-search-cancel-button]:hidden"
-      placeholder={t.searchPlaceholder(tabs.length)}
-      aria-label={t.searchLabel}
-      spellcheck="false"
-      autocomplete="off"
-      oninput={onsearch}
-      {onkeydown}
-    />
-    {#if !query}
-      <kbd class="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border bg-muted px-1.5 font-sans text-[11px] leading-4 text-muted-foreground peer-focus:hidden">/</kbd>
-    {/if}
-  </div>
+  <SearchBox bind:value={query} bind:ref={input} placeholder={t.searchPlaceholder(tabs.length)} label={t.searchLabel} oninput={onsearch} {onkeydown} />
 
   <Select.Root type="single" bind:value={sort} onValueChange={onsort}>
     <Select.Trigger class="w-36 data-[size=default]:h-9" aria-label={t.sortLabel}>
@@ -205,8 +294,19 @@
   </Select.Root>
 </div>
 
+<FilterChips value={filter} items={filterItems} label={t.filterLabel} onchange={onfilter} />
+
+{#if bulk && bulk.tabs.length > 0}
+  <div class="mx-4 mb-2 flex flex-none items-center justify-between gap-3 rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground">
+    <span class="min-w-0">{bulk.hint}</span>
+    <Button class="flex-none" variant={confirming ? "destructive" : "outline"} size="xs" onclick={closeMany}>
+      {confirming ? t.bulkConfirm : bulk.label}
+    </Button>
+  </div>
+{/if}
+
 {#if results.length === 0}
-  <p class="p-8 text-center text-muted-foreground">{query ? t.noMatch(query) : t.noTabs}</p>
+  <p class="p-8 text-center text-muted-foreground">{query ? t.noMatch(query) : filter === "all" ? t.noTabs : t.noFiltered}</p>
 {:else}
   <ul
     class="m-0 list-none scroll-pane pt-0 pb-2"

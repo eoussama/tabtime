@@ -67,9 +67,9 @@
     }
   }
 
-  // The search lives in the Tabs view, which focuses it when it opens.
+  // The Tabs and Closed views focus their own search; anywhere else, / goes to the Tabs search.
   function onwindowkeydown(event: KeyboardEvent): void {
-    if (view !== "tabs" && isSearchShortcut(event)) {
+    if (view !== "tabs" && view !== "closed" && isSearchShortcut(event)) {
       event.preventDefault();
       view = "tabs";
       onValueChange(view);

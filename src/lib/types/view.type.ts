@@ -12,12 +12,38 @@ import type { TDays, TSite } from "./activity.type.ts";
 export type TTabView = {
   id: number;
   windowId: number;
+
+  /**
+   * @description
+   * Position of the tab in its window
+   */
+  index: number;
+
   title: string;
   url: string;
   host: TNullable<string>;
   favicon: TNullable<string>;
   pinned: boolean;
   audible: boolean;
+
+  /**
+   * @description
+   * True when the browser unloaded the tab to save memory
+   */
+  discarded: boolean;
+
+  /**
+   * @description
+   * True when the user keeps the tab: TabTime never closes it or puts it to sleep
+   */
+  kept: boolean;
+
+  /**
+   * @description
+   * When a reminder about the tab is due, in milliseconds since the epoch
+   */
+  reminderAt: TNullable<number>;
+
   openedAt: number;
   estimated: boolean;
   visits: number;

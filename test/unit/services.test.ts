@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
 
 import { findClosedTab, loadClosed, restoreSession, watchClosed } from "../../src/lib/services/sessions.service.ts";
-import { clearActivity, closeTab, loadActivity, loadSnapshot, switchToTab, watchStorage } from "../../src/lib/services/snapshot.service.ts";
+import { clearActivity, closeTab, closeTabs, loadActivity, loadSnapshot, reopenTabs, switchToTab, watchStorage } from "../../src/lib/services/snapshot.service.ts";
 import { readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "../../src/lib/services/storage.service.ts";
 import { fakeEvent } from "./fake-event.ts";
 import { browserTab as tab } from "./fakes.ts";
@@ -15,7 +15,7 @@ const HOUR = 60 * 60 * 1000;
 
 
 function view(id: number, url: string) {
-  return { id, windowId: 3, title: "", url, host: null, favicon: null, pinned: false, audible: false, active: false, openedAt: 0, estimated: false, visits: 0, lastVisitedAt: null };
+  return { id, windowId: 3, index: 0, title: "", url, host: null, favicon: null, pinned: false, audible: false, discarded: false, kept: false, reminderAt: null, openedAt: 0, estimated: false, visits: 0, lastVisitedAt: null };
 }
 
 describe("storage service", () => {
@@ -74,23 +74,23 @@ describe("snapshot service", () => {
     const current = tab(1, "https://a.com/", { active: true, title: "A", favIconUrl: "https://a.com/i.png", audible: true });
     const tabs = [
       current,
-      tab(2, "", { pendingUrl: "https://b.com/", favIconUrl: "chrome://theme/icon", lastAccessed: now - HOUR }),
-      tab(3, "", { lastAccessed: 0 }),
+      tab(2, "", { pendingUrl: "https://b.com/", favIconUrl: "chrome://theme/icon", lastAccessed: now - HOUR, discarded: undefined }),
+      tab(3, "", { lastAccessed: 0, discarded: true }),
       tab(4, "https://private.com/", { incognito: true }),
       tab(undefined, "https://devtools/"),
       tab(-1, "https://x/"),
     ];
 
     vi.spyOn(browser.tabs, "query").mockImplementation(async query => (query.active ? [current] : tabs));
-    await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 0, openedAt: now - 2 * HOUR, estimated: false, visits: 4, lastVisitedAt: now - HOUR } } });
+    await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 0, openedAt: now - 2 * HOUR, estimated: false, visits: 4, lastVisitedAt: now - HOUR, kept: true } } });
 
     const snapshot = await loadSnapshot();
 
     expect(snapshot.currentTabId).toBe(1);
     expect(snapshot.tabs.map(entry => entry.id)).toEqual([1, 2, 3]);
-    expect(snapshot.tabs[0]).toEqual(expect.objectContaining({ title: "A", host: "a.com", favicon: "https://a.com/i.png", audible: true, visits: 4, estimated: false }));
+    expect(snapshot.tabs[0]).toEqual(expect.objectContaining({ title: "A", host: "a.com", favicon: "https://a.com/i.png", audible: true, visits: 4, estimated: false, kept: true, discarded: false }));
     expect(snapshot.tabs[1]).toEqual(expect.objectContaining({ title: "", url: "https://b.com/", favicon: null, audible: false, estimated: true, lastVisitedAt: now - HOUR }));
-    expect(snapshot.tabs[2]).toEqual(expect.objectContaining({ title: "", lastVisitedAt: null }));
+    expect(snapshot.tabs[2]).toEqual(expect.objectContaining({ title: "", lastVisitedAt: null, discarded: true, kept: false }));
   });
 
   it("shows private tabs from a private window, and copes with no current tab", async () => {
@@ -118,6 +118,19 @@ describe("snapshot service", () => {
     expect(update).toHaveBeenCalledWith(7, { active: true });
     expect(focus).toHaveBeenCalledWith(3, { focused: true });
     expect(removeTab).toHaveBeenCalledWith(7);
+
+    await closeTabs([view(8, ""), view(9, "")]);
+    expect(removeTab).toHaveBeenCalledWith([8, 9]);
+  });
+
+  it("asks the background to reopen tabs closed in bulk, with their ages", async () => {
+    const send = vi.spyOn(browser.runtime, "sendMessage").mockResolvedValueOnce({ ok: true } as never);
+
+    expect(await reopenTabs([{ ...view(8, "https://a.com/"), index: 2, openedAt: 5, visits: 3 }])).toBe(true);
+    expect(send).toHaveBeenCalledWith({
+      type: "reopen-tabs",
+      tabs: [{ url: "https://a.com/", windowId: 3, index: 2, pinned: false, record: { openedAt: 5, estimated: false, visits: 3, lastVisitedAt: null } }],
+    });
   });
 
   it("asks the background to clear the activity, and reports failures", async () => {

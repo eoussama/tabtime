@@ -44,7 +44,18 @@ const SAMPLES: Record<string, Array<unknown>> = {
   languageSystem: ["English"],
   version: ["0.1.0"],
   reopenNamed: ["Inbox"],
+  filterForgotten: [7],
+  closeForgotten: [3],
+  closeCopies: [2],
+  closedCount: [3],
+  closedNoMatch: ["git"],
+  spanMinutes: [30],
+  spanHours: [2],
+  spanDays: [7],
 };
+
+// Messages that name the # character itself, rather than holding a plural placeholder.
+const LITERAL_HASH = new Set(["settingIgnoreHash", "settingIgnoreHashHint"]);
 
 describe("catalogs", () => {
   for (const locale of LOCALES) {
@@ -66,7 +77,7 @@ describe("catalogs", () => {
         for (const output of outputs) {
           assert.ok(output && (output !== "\"\"" || key === "unitSeparator"), `${locale}.${key} is empty`);
           assert.ok(!output.includes("undefined"), `${locale}.${key} contains undefined`);
-          assert.ok(!output.includes("#"), `${locale}.${key} left a # placeholder`);
+          assert.ok(!output.includes("#") || LITERAL_HASH.has(key), `${locale}.${key} left a # placeholder`);
         }
       }
     });

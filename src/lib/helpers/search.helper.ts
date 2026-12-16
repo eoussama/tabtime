@@ -21,7 +21,7 @@ export function toTerms(query: string): Array<string> {
  * @param terms - The lowercase search terms
  * @returns True if the tab matches, false otherwise
  */
-export function matchesTerms(tab: TTabView, terms: Array<string>): boolean {
+export function matchesTerms(tab: Pick<TTabView, "title" | "url">, terms: Array<string>): boolean {
   if (terms.length === 0) {
     return true;
   }

@@ -60,6 +60,39 @@ export function formatDuration(ms: number, unit: TUnitFormatter): string {
 
 /**
  * @description
+ * The words for whole spans of time, in a language
+ */
+export type TSpanWords = {
+  spanMinutes: (count: number) => string;
+  spanHours: (count: number) => string;
+  spanDays: (count: number) => string;
+};
+
+/**
+ * @description
+ * Write a setting's span of time in words, in the largest unit it fills exactly
+ *
+ * @example
+ * describeSpan(2 * HOUR, words); // "2 hours"
+ *
+ * @param ms - The span in milliseconds
+ * @param words - The words of the language
+ * @returns The span in words
+ */
+export function describeSpan(ms: number, words: TSpanWords): string {
+  if (ms >= DAY && ms % DAY === 0) {
+    return words.spanDays(ms / DAY);
+  }
+
+  if (ms >= HOUR && ms % HOUR === 0) {
+    return words.spanHours(ms / HOUR);
+  }
+
+  return words.spanMinutes(Math.round(ms / MINUTE));
+}
+
+/**
+ * @description
  * Format a duration in its largest unit only, short enough for the toolbar button
  *
  * @example

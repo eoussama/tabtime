@@ -410,6 +410,56 @@ describe("startTracker", () => {
       expect((await stored()).tabs).toEqual(before);
     });
 
+    it("reopens tabs closed in bulk where they were, with their ages", async () => {
+      await start();
+      const window = await fakeBrowser.windows.create({});
+      const record = { openedAt: 5, estimated: false, visits: 2, lastVisitedAt: 9 };
+      const message = {
+        type: "reopen-tabs",
+        tabs: [
+          { url: "https://b.com/", windowId: window.id, index: 1, pinned: false, record },
+          { url: "https://a.com/", windowId: 99_999, index: 0, pinned: true, record: { ...record, visits: 4 } },
+        ],
+      };
+
+      expect(await send(message)).toEqual({ ok: true });
+      await settled();
+
+      const records = Object.values((await stored()).tabs) as Array<Record<string, unknown>>;
+
+      expect(records).toContainEqual(expect.objectContaining({ url: "https://b.com/", openedAt: 5, visits: 2 }));
+      expect(records).toContainEqual(expect.objectContaining({ url: "https://a.com/", openedAt: 5, visits: 4 }));
+    });
+
+    it("reports tabs it could not reopen, keeping the ones it did", async () => {
+      await start();
+      const create = vi.spyOn(browser.tabs, "create");
+
+      create.mockRejectedValue(new Error("not allowed"));
+      const tab = { url: "file:///secret", windowId: 1, index: 0, pinned: false, record: { openedAt: 5, estimated: true, visits: 0, lastVisitedAt: null } };
+
+      expect(await send({ type: "reopen-tabs", tabs: [tab] })).toEqual({ ok: false });
+      expect(console.error).toHaveBeenCalledWith("[TabTime] reopen-tabs failed:", expect.any(Error));
+    });
+
+    it("ignores malformed tabs to reopen", async () => {
+      await start();
+      const valid = { url: "https://a.com/", windowId: 1, index: 0, pinned: false, record: { openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } };
+      const reply = async (tabs: unknown) => fakeBrowser.runtime.onMessage.trigger({ type: "reopen-tabs", tabs }, {}, () => undefined);
+
+      expect(await reply("nope")).toEqual([false]);
+      expect(await reply([{ ...valid, record: null }])).toEqual([false]);
+      expect(await reply([{ ...valid, url: 1 }])).toEqual([false]);
+      expect(await reply([{ ...valid, windowId: "1" }])).toEqual([false]);
+      expect(await reply([{ ...valid, index: "0" }])).toEqual([false]);
+      expect(await reply([{ ...valid, pinned: 1 }])).toEqual([false]);
+      expect(await reply([{ ...valid, record: { ...valid.record, openedAt: "5" } }])).toEqual([false]);
+      expect(await reply([{ ...valid, record: { ...valid.record, estimated: 1 } }])).toEqual([false]);
+      expect(await reply([{ ...valid, record: { ...valid.record, visits: "0" } }])).toEqual([false]);
+      expect(await reply([{ ...valid, record: { ...valid.record, lastVisitedAt: "9" } }])).toEqual([false]);
+      expect(await fakeBrowser.runtime.onMessage.trigger("nope", {}, () => undefined)).toEqual([false]);
+    });
+
     it("reports a failure", async () => {
       await start();
       vi.spyOn(browser.sessions, "getRecentlyClosed").mockRejectedValue(new Error("no sessions"));

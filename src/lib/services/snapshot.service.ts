@@ -30,12 +30,16 @@ function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabReco
   return {
     id: tab.id,
     windowId: tab.windowId,
+    index: tab.index,
     title: tab.title ?? "",
     url,
     host: getSiteHost(url),
     favicon: isShowableIcon(tab.favIconUrl) ? tab.favIconUrl : null,
     pinned: tab.pinned,
     audible: tab.audible ?? false,
+    discarded: tab.discarded ?? false,
+    kept: known.kept === true,
+    reminderAt: null,
     openedAt: known.openedAt,
     estimated: known.estimated,
     visits: known.visits,
@@ -104,6 +108,37 @@ export async function switchToTab(tab: TTabView): Promise<void> {
  */
 export async function closeTab(tabId: number): Promise<void> {
   await browser.tabs.remove(tabId);
+}
+
+/**
+ * @description
+ * Close several tabs at once
+ *
+ * @param tabs - The tabs to close
+ * @returns A promise that resolves once they are closed
+ */
+export async function closeTabs(tabs: ReadonlyArray<TTabView>): Promise<void> {
+  await browser.tabs.remove(tabs.map(tab => tab.id));
+}
+
+/**
+ * @description
+ * Ask the background to reopen tabs closed in bulk, where they were and at their age
+ *
+ * @param tabs - The closed tabs
+ * @returns True if every tab was reopened, false otherwise
+ */
+export async function reopenTabs(tabs: ReadonlyArray<TTabView>): Promise<boolean> {
+  return sendToBackground({
+    type: "reopen-tabs",
+    tabs: tabs.map(tab => ({
+      url: tab.url,
+      windowId: tab.windowId,
+      index: tab.index,
+      pinned: tab.pinned,
+      record: { openedAt: tab.openedAt, estimated: tab.estimated, visits: tab.visits, lastVisitedAt: tab.lastVisitedAt },
+    })),
+  });
 }
 
 /**

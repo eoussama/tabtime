@@ -122,3 +122,48 @@ test("keeps tracking new tabs while the background sleeps", async ({ context, op
 
   await expect.poll(async () => recordOf(popup, "asleep")).toEqual(expect.objectContaining({ estimated: false }));
 });
+
+test("closes the extra copies of a page at once, and brings them back with undo", async ({ context, openPopup }) => {
+  await openSite(context, "twice");
+  await openSite(context, "twice");
+  await openSite(context, "twice");
+
+  const popup = await openPopup();
+  const copies = async () => context.pages().filter(page => page.url().endsWith("/twice")).length;
+
+  await popup.getByRole("button", { name: /^Duplicates/ }).click();
+  await expect(popup.locator(rows)).toHaveCount(3);
+
+  const close = popup.getByRole("button", { name: "Close 2 extra copies" });
+
+  await close.click();
+  await popup.getByRole("button", { name: "Click again to close" }).click();
+  await expect.poll(copies).toBe(1);
+  await expect(popup.getByRole("status")).toContainText("Closed 2 tabs");
+
+  await popup.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(copies).toBe(3);
+});
+
+test("searches and filters the recently closed tabs", async ({ context, openPopup }) => {
+  const first = await openSite(context, "first-gone");
+  const second = await openSite(context, "second-gone");
+  const popup = await openPopup();
+
+  await first.close();
+  await second.close();
+  await popup.getByRole("tab", { name: "Closed" }).click();
+
+  const search = popup.getByRole("searchbox", { name: "Search recently closed tabs and windows" });
+
+  await expect(search).toBeFocused();
+  await expect(popup.getByRole("button", { name: /^Reopen/ })).toHaveCount(2);
+
+  await search.fill("second");
+  await expect(popup.getByRole("button", { name: /^Reopen/ })).toHaveCount(1);
+  await expect(popup.getByRole("button", { name: /^Reopen/ })).toContainText("Page /second-gone");
+
+  await search.fill("");
+  await popup.getByRole("button", { name: /^Tabs/ }).click();
+  await expect(popup.getByRole("button", { name: /^Reopen/ })).toHaveCount(2);
+});

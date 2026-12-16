@@ -82,6 +82,7 @@
         {#if current}<span class="{TAG} bg-brand-soft text-brand-text">{i18n.t.tagCurrent}</span>{/if}
         {#if tab.pinned}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPinned}</span>{/if}
         {#if tab.audible}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPlaying}</span>{/if}
+        {#if tab.discarded}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagSleeping}</span>{/if}
       {/snippet}
     </PageLine>
 

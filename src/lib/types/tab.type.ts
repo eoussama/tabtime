@@ -42,6 +42,12 @@ export type TTabRecord = {
    * When the tab was last switched to, in milliseconds since the epoch
    */
   lastVisitedAt: TNullable<number>;
+
+  /**
+   * @description
+   * True when the user keeps the tab. Missing in records saved before tabs could be kept.
+   */
+  kept?: boolean;
 };
 
 /**

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { TLanguageSetting } from "@/lib/i18n/locales";
   import type { TThemeSetting } from "@/lib/types/settings.type";
 
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
@@ -9,12 +8,15 @@
   import SunIcon from "@lucide/svelte/icons/sun";
   import { browser } from "wxt/browser";
 
-  import * as Select from "@/lib/components/ui/select";
+  import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
+  import { FORGOTTEN_CHOICES } from "@/lib/constants/settings.constant";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
-  import { i18n, settings } from "@/lib/state/settings.svelte";
+  import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
+  import ChoiceSelect from "./ChoiceSelect.svelte";
   import Logo from "./Logo.svelte";
+  import SettingRow from "./SettingRow.svelte";
 
 
 
@@ -35,7 +37,7 @@
   ] as const);
 
   const languages = $derived([
-    { value: "system", label: t.languageSystem(LANGUAGE_NAMES[settings.systemLocale]) },
+    { value: "system" as const, label: t.languageSystem(LANGUAGE_NAMES[settings.systemLocale]) },
     ...LOCALES.map(locale => ({ value: locale, label: LANGUAGE_NAMES[locale] })),
   ]);
 
@@ -55,11 +57,10 @@
 </script>
 
 <div class="flex flex-col gap-3 scroll-pane pt-3 pb-4">
-  <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="appearance-title">
-    <h2 id="appearance-title" class="mb-3 text-sm font-medium">{t.appearance}</h2>
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="appearance-title">
+    <h2 id="appearance-title" class="py-1 text-sm font-medium">{t.appearance}</h2>
 
-    <div class="flex items-center justify-between gap-3">
-      <span class="text-muted-foreground">{t.theme}</span>
+    <SettingRow label={t.theme}>
       <ToggleGroup.Root type="single" variant="outline" size="sm" bind:value={() => settings.theme, onTheme} aria-label={t.theme}>
         {#each themes as theme (theme.value)}
           <ToggleGroup.Item value={theme.value} class="gap-1.5 px-2.5">
@@ -68,21 +69,28 @@
           </ToggleGroup.Item>
         {/each}
       </ToggleGroup.Root>
-    </div>
+    </SettingRow>
 
-    <div class="mt-3 flex items-center justify-between gap-3">
-      <span class="text-muted-foreground">{t.language}</span>
-      <Select.Root type="single" value={settings.language} onValueChange={value => settings.setLanguage(value as TLanguageSetting)}>
-        <Select.Trigger class="w-48" aria-label={t.language}>
-          <span class="truncate">{languages.find(language => language.value === settings.language)?.label}</span>
-        </Select.Trigger>
-        <Select.Content align="end">
-          {#each languages as language (language.value)}
-            <Select.Item value={language.value} label={language.label} />
-          {/each}
-        </Select.Content>
-      </Select.Root>
-    </div>
+    <SettingRow label={t.language}>
+      <ChoiceSelect value={settings.language} options={languages} label={t.language} onchange={value => settings.setLanguage(value)} class="w-48" />
+    </SettingRow>
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="tabs-title">
+    <h2 id="tabs-title" class="py-1 text-sm font-medium">{t.sectionTabs}</h2>
+
+    <SettingRow label={t.settingForgotten} hint={t.settingForgottenHint}>
+      <ChoiceSelect
+        value={settings.current.forgottenAfter}
+        options={FORGOTTEN_CHOICES.map(value => ({ value, label: fmt.span(value) }))}
+        label={t.settingForgotten}
+        onchange={value => settings.update({ forgottenAfter: value })}
+      />
+    </SettingRow>
+
+    <SettingRow label={t.settingIgnoreHash} hint={t.settingIgnoreHashHint} id="setting-ignore-hash">
+      <Switch id="setting-ignore-hash" checked={settings.current.ignoreHash} onCheckedChange={value => settings.update({ ignoreHash: value })} />
+    </SettingRow>
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">

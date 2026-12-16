@@ -1,16 +1,22 @@
 <script lang="ts">
+  import type { TClosedFilter } from "@/lib/helpers/filter.helper";
   import type { TClosedView } from "@/lib/types/view.type";
 
   import { tryCatch } from "@eoussama/core";
   import AppWindowIcon from "@lucide/svelte/icons/app-window";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
 
+  import { CLOSED_FILTERS } from "@/lib/constants/ui.constant";
+  import { filterClosed } from "@/lib/helpers/filter.helper";
+  import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
   import { loadClosed, restoreSession, watchClosed } from "@/lib/services/sessions.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
+  import FilterChips from "./FilterChips.svelte";
   import PageLine, { CHIP, TAG } from "./PageLine.svelte";
+  import SearchBox from "./SearchBox.svelte";
 
 
 
@@ -23,8 +29,19 @@
   let items = $state.raw<Array<TClosedView>>([]);
   let loaded = $state(false);
   let failed = $state(false);
+  let query = $state("");
+  let filter = $state<TClosedFilter>("all");
+  let selected = $state(0);
+  let input = $state<HTMLInputElement | null>(null);
+  let list = $state<HTMLUListElement>();
 
   const t = $derived(i18n.t);
+  const results = $derived(filterClosed(items, filter, query));
+  const filterItems = $derived(CLOSED_FILTERS.map(value => ({
+    value,
+    label: { all: t.filterAll, tabs: t.closedFilterTabs, windows: t.closedFilterWindows }[value],
+    count: filterClosed(items, value, "").length,
+  })));
 
   async function refresh(): Promise<void> {
     const [error, next] = await tryCatch(loadClosed());
@@ -51,26 +68,94 @@
     }
   }
 
+  async function reveal(index: number): Promise<void> {
+    selected = Math.max(0, Math.min(index, results.length - 1));
+    await tick();
+    list?.querySelector(`[data-index="${selected}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function onsearch(): void {
+    selected = 0;
+    list?.scrollTo({ top: 0 });
+  }
+
+  function onfilter(next: TClosedFilter): void {
+    filter = next;
+    onsearch();
+    input?.focus();
+  }
+
+  function onkeydown(event: KeyboardEvent): void {
+    const target = results[selected];
+
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        void reveal(selected + 1);
+        break;
+
+      case "ArrowUp":
+        event.preventDefault();
+        void reveal(selected - 1);
+        break;
+
+      case "Enter":
+        if (target) {
+          event.preventDefault();
+          void reopen(target);
+        }
+        break;
+
+      case "Escape":
+        if (query) {
+          event.preventDefault();
+          query = "";
+          onsearch();
+        }
+        break;
+    }
+  }
+
+  function onwindowkeydown(event: KeyboardEvent): void {
+    if (isSearchShortcut(event) && document.activeElement !== input) {
+      event.preventDefault();
+      input?.focus();
+    }
+  }
+
   onMount(() => {
     void refresh();
+    input?.focus();
 
     return watchClosed(() => void refresh());
   });
 </script>
 
+<svelte:window onkeydown={onwindowkeydown} />
+
+<div class="flex flex-none px-4 pt-3 pb-2">
+  <SearchBox bind:value={query} bind:ref={input} placeholder={t.closedSearchPlaceholder} label={t.closedSearchLabel} oninput={onsearch} {onkeydown} />
+</div>
+
+<FilterChips value={filter} items={filterItems} label={t.closedFilterLabel} onchange={onfilter} />
+
 {#if failed}
   <p class="p-8 text-center text-muted-foreground">{t.closedFailed}</p>
 {:else if loaded && items.length === 0}
   <p class="p-8 text-center text-muted-foreground">{t.closedEmpty}</p>
+{:else if loaded && results.length === 0}
+  <p class="p-8 text-center text-muted-foreground">{query ? t.closedNoMatch(query) : t.noFiltered}</p>
 {:else}
-  <ul class="m-0 list-none scroll-pane pt-3 pb-2" aria-label={t.closedTitle}>
-    {#each items as item (item.sessionId)}
-      <li>
+  <ul class="m-0 list-none scroll-pane pt-0 pb-2" bind:this={list} aria-label={t.closedTitle}>
+    {#each results as item, index (item.sessionId)}
+      <li data-index={index}>
         <button
           type="button"
-          class="flex w-full items-center gap-3 rounded-lg py-2 ps-2.5 pe-1.5 text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+          class="flex w-full items-center gap-3 rounded-lg py-2 ps-2.5 pe-1.5 text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[selected=true]:bg-accent"
+          data-selected={index === selected}
           aria-label={label(item)}
           onclick={() => reopen(item)}
+          onpointermove={() => (selected = index)}
         >
           {#if item.kind === "tab"}
             <PageLine title={item.tab.title} url={item.tab.url} host={item.tab.host} favicon={item.tab.favicon}>
@@ -94,4 +179,10 @@
       </li>
     {/each}
   </ul>
+
+  <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
+    <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.reopen}</span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
+  </p>
 {/if}

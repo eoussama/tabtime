@@ -140,6 +140,7 @@ describe("settings", () => {
     expect(i18n.t.viewTabs).toBe("Onglets");
     expect(fmt.duration(2 * 60 * 60 * 1000)).toBe("2h");
     expect(fmt.compact(26 * 60 * 60 * 1000)).toBe("1j");
+    expect(fmt.span(2 * 60 * 60 * 1000)).toBe("2 heures");
     expect(fmt.number(12345)).toBe((12345).toLocaleString("fr"));
     expect(fmt.moment(Date.now(), Date.now())).toMatch(/^aujourd'hui à /);
     expect(fmt.rank(2, 5)).toEqual({ rank: "2e plus ancien", among: "sur 5 onglets" });

@@ -2,7 +2,7 @@ import type { TNullable, TUnsafe } from "@eoussama/core";
 import type { Browser } from "wxt/browser";
 
 import type { TAccessKind } from "../types/activity.type.ts";
-import type { TMessage, TMessageResponse } from "../types/message.type.ts";
+import type { TMessage, TMessageResponse, TReopenTab } from "../types/message.type.ts";
 import type { TLiveTab, TOrphan, TTabRecord, TTabRecords } from "../types/tab.type.ts";
 import type { TTrackerState } from "./storage.service.ts";
 
@@ -445,6 +445,58 @@ async function restoreSession(sessionId: string): Promise<void> {
 
 /**
  * @description
+ * Open a tab closed in bulk again, in its window when that is still open
+ *
+ * @param tab - The tab to reopen
+ * @returns The new tab, or null when it could not be opened
+ */
+async function openAgain(tab: TReopenTab): Promise<TNullable<Browser.tabs.Tab>> {
+  const options = { url: tab.url, pinned: tab.pinned, active: false };
+  const [error, opened] = await tryCatch(browser.tabs.create({ ...options, windowId: tab.windowId, index: tab.index }));
+
+  if (!error) {
+    return opened;
+  }
+
+  const [, fallback] = await tryCatch(browser.tabs.create(options));
+
+  return fallback ?? null;
+}
+
+/**
+ * @description
+ * Reopen tabs closed in bulk, each with its age. They open in the background, in their order,
+ * so the browser does not jump between them. Their records are written before the browser reports them as new.
+ *
+ * @param tabs - The tabs to reopen
+ * @returns A promise that resolves once every tab is open again, rejecting when some could not be
+ */
+async function reopenTabs(tabs: Array<TReopenTab>): Promise<void> {
+  const records: TTabRecords = {};
+  let failed = 0;
+
+  for (const tab of tabs.toSorted((a, b) => a.index - b.index)) {
+    const opened = await openAgain(tab);
+
+    if (isDefined(opened?.id)) {
+      records[String(opened.id)] = { ...tab.record, url: tab.url, index: opened.index };
+    }
+    else {
+      failed += 1;
+    }
+  }
+
+  const state = await readTrackerState();
+
+  await write({ [STORAGE_KEYS.tabs]: { ...state.tabs, ...records } });
+
+  if (failed > 0) {
+    throw new Error(`${failed} of ${tabs.length} tabs could not be reopened`);
+  }
+}
+
+/**
+ * @description
  * Move a record when the browser swaps a tab for another, as it does with prerendered pages
  *
  * @param addedTabId - The new tab id
@@ -483,13 +535,73 @@ async function clearActivity(): Promise<void> {
 
 /**
  * @description
+ * Check if a value describes a tab to reopen
+ *
+ * @param value - The value to check
+ * @returns True if the value is a tab to reopen, false otherwise
+ */
+function isReopenTab(value: unknown): value is TReopenTab {
+  if (!isObject(value) || !isObject(value.record)) {
+    return false;
+  }
+
+  const { url, windowId, index, pinned, record } = value;
+
+  return typeof url === "string"
+    && typeof windowId === "number"
+    && typeof index === "number"
+    && typeof pinned === "boolean"
+    && typeof record.openedAt === "number"
+    && typeof record.estimated === "boolean"
+    && typeof record.visits === "number"
+    && (record.lastVisitedAt === null || typeof record.lastVisitedAt === "number");
+}
+
+/**
+ * @description
  * Check if a value is a message sent by the popup
  *
  * @param value - The value to check
  * @returns True if the value is a message, false otherwise
  */
 function isMessage(value: unknown): value is TMessage {
-  return isObject(value) && (value.type === "clear-activity" || (value.type === "restore-session" && typeof value.sessionId === "string"));
+  if (!isObject(value)) {
+    return false;
+  }
+
+  switch (value.type) {
+    case "clear-activity":
+      return true;
+
+    case "restore-session":
+      return typeof value.sessionId === "string";
+
+    case "reopen-tabs":
+      return Array.isArray(value.tabs) && value.tabs.every(isReopenTab);
+
+    default:
+      return false;
+  }
+}
+
+/**
+ * @description
+ * Get the handler of a message
+ *
+ * @param message - The message
+ * @returns The handler
+ */
+function handlerOf(message: TMessage): () => Promise<void> {
+  switch (message.type) {
+    case "restore-session":
+      return () => restoreSession(message.sessionId);
+
+    case "reopen-tabs":
+      return () => reopenTabs(message.tabs);
+
+    default:
+      return clearActivity;
+  }
 }
 
 /**
@@ -535,9 +647,7 @@ export function startTracker(): void {
       return false;
     }
 
-    const task = message.type === "restore-session" ? () => restoreSession(message.sessionId) : clearActivity;
-
-    enqueue(task).then(
+    enqueue(handlerOf(message)).then(
       () => sendResponse({ ok: true }),
       (error: unknown) => {
         console.error(`[TabTime] ${message.type} failed:`, error);

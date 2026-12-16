@@ -8,7 +8,7 @@ import { tryCatch } from "@eoussama/core";
 import { DEFAULT_SETTINGS, LANGUAGES } from "../constants/settings.constant.ts";
 import { THEMES } from "../constants/ui.constant.ts";
 import { formatMoment } from "../helpers/date.helper.ts";
-import { formatCompact, formatDuration } from "../helpers/duration.helper.ts";
+import { describeSpan, formatCompact, formatDuration } from "../helpers/duration.helper.ts";
 import { readPreference, writePreference } from "../helpers/preference.helper.ts";
 import { resolveWeekStart } from "../helpers/settings.helper.ts";
 import { CATALOGS } from "../i18n/catalogs.ts";
@@ -180,6 +180,7 @@ export async function initSettings(): Promise<void> {
  */
 export const fmt = {
   duration: (ms: number): string => formatDuration(ms, (value, unit) => formatUnit(value, unit, i18n.t.units, i18n.t.unitSeparator)),
+  span: (ms: number): string => describeSpan(ms, i18n.t),
   compact: (ms: number): string => formatCompact(ms, (value, unit) => formatUnit(value, unit, i18n.t.units, i18n.t.unitSeparator)),
   moment: (time: number, now: number): string => formatMoment(time, now, i18n.locale, i18n.t),
   number: (value: number): string => formatNumber(i18n.locale, value),
