@@ -137,15 +137,33 @@ describe("snapshot service", () => {
 
   it("watches the tab changes the list shows, until stopped", async () => {
     const callback = vi.fn();
+    const onMoved = fakeEvent<[]>();
+    const onAttached = fakeEvent<[]>();
+    const onDetached = fakeEvent<[]>();
+
+    vi.spyOn(browser.tabs, "onMoved", "get").mockReturnValue(onMoved as never);
+    vi.spyOn(browser.tabs, "onAttached", "get").mockReturnValue(onAttached as never);
+    vi.spyOn(browser.tabs, "onDetached", "get").mockReturnValue(onDetached as never);
+
     const stop = watchTabs(callback);
 
     await fakeBrowser.tabs.onUpdated.trigger(1, { status: "loading" }, tab(1, ""));
     await fakeBrowser.tabs.onUpdated.trigger(1, { discarded: true }, tab(1, ""));
     expect(callback).toHaveBeenCalledTimes(1);
 
+    await fakeBrowser.tabs.onCreated.trigger(tab(2, ""));
+    await fakeBrowser.tabs.onActivated.trigger({ tabId: 2, windowId: 1 });
+    await onMoved.trigger();
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "tick" } as never);
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "remind:2" } as never);
+    expect(callback).toHaveBeenCalledTimes(5);
+
     stop();
     await fakeBrowser.tabs.onUpdated.trigger(1, { title: "x" }, tab(1, ""));
-    expect(callback).toHaveBeenCalledTimes(1);
+    await fakeBrowser.tabs.onCreated.trigger(tab(3, ""));
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "remind:3" } as never);
+    await onMoved.trigger();
+    expect(callback).toHaveBeenCalledTimes(5);
   });
 
   it("asks the background to reopen tabs closed in bulk, with their ages", async () => {
@@ -175,7 +193,7 @@ describe("snapshot service", () => {
   it("loads the activity, the sites and the timelines separately from the tabs", async () => {
     await browser.storage.local.set({ "tabs": {}, "activity": { "2026-01-01": { opened: 1, visits: 0 } }, "site:a.com": { host: "a.com" }, "timeline:2026-01-01": [["a.com", 1, 2]] });
 
-    expect(await loadActivity()).toEqual({ activity: { "2026-01-01": { opened: 1, visits: 0 } }, sites: [{ host: "a.com" }], timelines: { "2026-01-01": [["a.com", 1, 2]] } });
+    expect(await loadActivity()).toEqual({ activity: { "2026-01-01": { opened: 1, visits: 0 } }, sites: [{ host: "a.com" }], timelines: { "2026-01-01": [["a.com", 1, 2]] }, focus: null });
   });
 
   it("watches local storage only, with the keys that changed, until stopped", async () => {

@@ -11,6 +11,7 @@
   import * as Tabs from "@/lib/components/ui/tabs";
   import { RANKINGS } from "@/lib/constants/ui.constant";
   import { toDayKey } from "@/lib/helpers/date.helper";
+  import { withRunning } from "@/lib/helpers/focus.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
   import { median } from "@/lib/helpers/search.helper";
   import { clearActivity, loadActivity, watchStorage } from "@/lib/services/snapshot.service";
@@ -56,8 +57,10 @@
     { label: t.statMedian, value: fmt.duration(now - middleOpenedAt), hint: t.statMedianHint },
   ]);
 
-  const selectedSite = $derived(site ? data?.sites.find(entry => entry.host === site) : undefined);
-  const days = $derived(selectedSite?.days ?? data?.activity ?? {});
+  // The stretch still running counts as it goes, so the time on sites moves while the popup is open.
+  const live = $derived(data ? withRunning(data, data.focus ?? null, now) : null);
+  const selectedSite = $derived(site ? live?.sites.find(entry => entry.host === site) : undefined);
+  const days = $derived(selectedSite?.days ?? live?.activity ?? {});
 
   // Favicons of open tabs, a fallback for sites that have none stored.
   const favicons = $derived.by(() => {
@@ -122,9 +125,9 @@
 
     let pending: ReturnType<typeof setTimeout> | undefined;
 
-    // Only the activity, the sites and the timelines matter here; tab records change far more often.
+    // Only the activity, the sites, the timelines and the site in front matter here; tab records change far more often.
     const stop = watchStorage((keys) => {
-      if (keys.some(key => key === "activity" || key.startsWith("site:") || key.startsWith("timeline:"))) {
+      if (keys.some(key => key === "activity" || key === "focus" || key.startsWith("site:") || key.startsWith("timeline:"))) {
         clearTimeout(pending);
         pending = setTimeout(load, 120);
       }
@@ -148,7 +151,7 @@
     {/each}
   </section>
 
-  <WeekRecap days={data?.activity ?? {}} sites={data?.sites ?? []} {now} />
+  <WeekRecap days={live?.activity ?? {}} sites={live?.sites ?? []} {now} />
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="heatmap-title">
     <div class="mb-1 flex h-6 items-center justify-between gap-2">
@@ -163,11 +166,11 @@
     <Heatmap {days} {now} selected={day} onselect={next => (day = next)} />
   </section>
 
-  <DayDetails {day} days={data?.activity ?? {}} sites={data?.sites ?? []} timeline={data?.timelines[day] ?? []} {favicons} {now} onselect={next => (day = next)} />
+  <DayDetails {day} days={live?.activity ?? {}} sites={live?.sites ?? []} timeline={live?.timelines[day] ?? []} {favicons} {now} onselect={next => (day = next)} />
 
-  <PunchCard timelines={data?.timelines ?? {}} />
+  <PunchCard timelines={live?.timelines ?? {}} />
 
-  <TabCountChart days={data?.activity ?? {}} {now} />
+  <TabCountChart days={live?.activity ?? {}} {now} />
 
   <Tabs.Root bind:value={ranking} onValueChange={onRankingChange} class="flex-none gap-0">
     <section class="rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="sites-title">
@@ -179,12 +182,12 @@
           {/each}
         </Tabs.List>
       </div>
-      <SiteRanking sites={data?.sites ?? []} {ranking} selected={site} {favicons} onselect={toggleSite} />
+      <SiteRanking sites={live?.sites ?? []} {ranking} selected={site} {favicons} onselect={toggleSite} />
     </section>
   </Tabs.Root>
 
   <footer class="flex flex-none items-center justify-between gap-3 text-xs text-muted-foreground">
-    <span>{t.privacyNote(data?.sites.length ?? 0)}</span>
+    <span>{t.privacyNote(live?.sites.length ?? 0)}</span>
     <Button class="flex-none" variant={confirming ? "destructive" : "outline"} size="sm" disabled={clearing} onclick={clear}>
       {confirming ? t.clearConfirm : t.clearActivity}
     </Button>

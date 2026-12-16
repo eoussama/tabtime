@@ -6,11 +6,13 @@
   import AppWindowIcon from "@lucide/svelte/icons/app-window";
   import { onMount, tick } from "svelte";
 
+  import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
   import { CLOSED_FILTERS } from "@/lib/constants/ui.constant";
   import { filterClosed } from "@/lib/helpers/filter.helper";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
   import { loadClosed, restoreSession, watchClosed } from "@/lib/services/sessions.service";
+  import { watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
@@ -127,7 +129,19 @@
     void refresh();
     input?.focus();
 
-    return watchClosed(() => void refresh());
+    const stopClosed = watchClosed(() => void refresh());
+
+    // How long a tab was open comes from its record, which TabTime may write just after the browser lists the tab.
+    const stopStorage = watchStorage((keys) => {
+      if (keys.includes(STORAGE_KEYS.closed)) {
+        void refresh();
+      }
+    });
+
+    return () => {
+      stopClosed();
+      stopStorage();
+    };
   });
 </script>
 

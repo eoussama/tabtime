@@ -11,7 +11,7 @@ import { ALARMS } from "../constants/tracking.constant.ts";
 import { estimateRecord } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isShowableIcon } from "../helpers/url.helper.ts";
 import { sendToBackground } from "./message.service.ts";
-import { readAll, readTabs } from "./storage.service.ts";
+import { readAll, readFocus, readTabs } from "./storage.service.ts";
 
 
 
@@ -87,9 +87,9 @@ export async function loadSnapshot(): Promise<TSnapshot> {
  * @returns The activity data
  */
 export async function loadActivity(): Promise<TActivityData> {
-  const { activity, sites, timelines } = await readAll();
+  const [{ activity, sites, timelines }, focus] = await Promise.all([readAll(), readFocus()]);
 
-  return { activity, sites, timelines };
+  return { activity, sites, timelines, focus };
 }
 
 /**
@@ -173,21 +173,39 @@ export async function sleepTab(tabId: number): Promise<void> {
 
 /**
  * @description
- * Call a function when an open tab changes in a way the tab list shows: its page, title, icon, sound or sleep
+ * Call a function whenever the open tabs change in a way the tab list shows: a tab opens, closes, moves,
+ * comes to the front, changes page, title, icon, sound or sleep, or a reminder about it goes off
  *
  * @param callback - The function to call
  * @returns A function that stops watching
  */
 export function watchTabs(callback: () => void): () => void {
-  const listener = (_tabId: number, info: Browser.tabs.OnUpdatedInfo): void => {
+  const onUpdated = (_tabId: number, info: Browser.tabs.OnUpdatedInfo): void => {
     if (["url", "title", "favIconUrl", "audible", "discarded", "pinned"].some(key => key in info)) {
       callback();
     }
   };
 
-  browser.tabs.onUpdated.addListener(listener);
+  const onAlarm = (alarm: Browser.alarms.Alarm): void => {
+    if (alarm.name.startsWith(ALARMS.reminderPrefix)) {
+      callback();
+    }
+  };
 
-  return () => browser.tabs.onUpdated.removeListener(listener);
+  const events = [browser.tabs.onCreated, browser.tabs.onRemoved, browser.tabs.onMoved, browser.tabs.onAttached, browser.tabs.onDetached, browser.tabs.onActivated] as unknown as Array<{
+    addListener: (listener: () => void) => void;
+    removeListener: (listener: () => void) => void;
+  }>;
+
+  browser.tabs.onUpdated.addListener(onUpdated);
+  browser.alarms.onAlarm.addListener(onAlarm);
+  events.forEach(event => event.addListener(callback));
+
+  return () => {
+    browser.tabs.onUpdated.removeListener(onUpdated);
+    browser.alarms.onAlarm.removeListener(onAlarm);
+    events.forEach(event => event.removeListener(callback));
+  };
 }
 
 /**

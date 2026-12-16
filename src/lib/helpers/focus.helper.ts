@@ -1,6 +1,7 @@
 import type { TNullable, TUnsafe } from "@eoussama/core";
 
 import type { TDayKey, TDays, TFocus, TSite, TStretch, TTimeline } from "../types/activity.type.ts";
+import type { TActivityData } from "../types/view.type.ts";
 
 import { isObject } from "@eoussama/core";
 
@@ -183,4 +184,37 @@ export function getTimeToday(host: string, site: TUnsafe<TSite>, focus: TNullabl
   const running = focus?.host === host ? Math.max(0, now - Math.max(focus.startedAt, fromDayKey(day).getTime())) : 0;
 
   return stored + running;
+}
+
+/**
+ * @description
+ * Add the stretch still running to the activity, as the background will once it ends,
+ * so the popup shows time on sites as it goes rather than when the site leaves the front
+ *
+ * @param data - The stored activity
+ * @param focus - The site in front, if any
+ * @param now - The current time in milliseconds since the epoch
+ * @returns The activity with the running stretch, or the stored one when nothing is running
+ */
+export function withRunning(data: TActivityData, focus: TNullable<TFocus>, now: number): TActivityData {
+  const end = focus ? getStretchEnd(focus, now) : 0;
+
+  if (!focus || !isWorthRecording(focus.startedAt, end)) {
+    return data;
+  }
+
+  const activity = { ...data.activity };
+  const timelines = { ...data.timelines };
+  const index = data.sites.findIndex(site => site.host === focus.host);
+  let site: TUnsafe<TSite> = data.sites[index];
+
+  for (const piece of splitByDay(focus.startedAt, end)) {
+    addDayTime(activity, piece.day, piece.end - piece.start);
+    site = addSiteTime(site, focus.host, piece.day, piece.end - piece.start, now);
+    timelines[piece.day] = addStretch(timelines[piece.day] ?? [], focus.host, piece.start, piece.end);
+  }
+
+  const sites = index === -1 ? [...data.sites, site as TSite] : data.sites.map((entry, position) => (position === index ? site as TSite : entry));
+
+  return { activity, sites, timelines };
 }

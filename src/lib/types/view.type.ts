@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { MAIN_VIEWS, RANKINGS, SORT_MODES } from "../constants/ui.constant.ts";
 
-import type { TDayKey, TDays, TSite, TTimeline } from "./activity.type.ts";
+import type { TDayKey, TDays, TFocus, TSite, TTimeline } from "./activity.type.ts";
 
 
 
@@ -72,6 +72,12 @@ export type TActivityData = {
    * The timelines kept, keyed by day
    */
   timelines: Record<TDayKey, TTimeline>;
+
+  /**
+   * @description
+   * The site in front right now, whose time is not in the activity until it leaves the front
+   */
+  focus?: TNullable<TFocus>;
 };
 
 /**

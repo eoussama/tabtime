@@ -17,6 +17,7 @@ import {
   parseFocus,
   parseTimeline,
   splitByDay,
+  withRunning,
 } from "../../src/lib/helpers/focus.helper.ts";
 import { settled } from "../../src/lib/services/background.service.ts";
 import { findFront, notePeak, onFocus, startFocus, updateFocus } from "../../src/lib/services/focus.service.ts";
@@ -94,6 +95,34 @@ describe("focus helpers", () => {
     expect(getTimeToday("a.com", null, focus(), NOON)).toBe(HOUR);
     // A stretch running since yesterday only counts from midnight.
     expect(getTimeToday("a.com", null, focus({ startedAt: NOON - DAY }), NOON)).toBe(12 * HOUR);
+  });
+});
+
+describe("withRunning", () => {
+  const site = { host: "a.com", opened: 1, visits: 1, lastSeenAt: 0, favicon: null, time: HOUR, days: { [TODAY]: { opened: 1, visits: 1, time: HOUR } } };
+  const data = { activity: { [TODAY]: { opened: 1, visits: 1, time: HOUR } }, sites: [site], timelines: { [TODAY]: [["a.com", NOON - 3 * HOUR, NOON - 2 * HOUR]] as Array<[string, number, number]> } };
+
+  it("leaves the activity alone when nothing is running", () => {
+    expect(withRunning(data, null, NOON)).toBe(data);
+    expect(withRunning(data, focus({ startedAt: NOON }), NOON)).toBe(data);
+  });
+
+  it("counts the running stretch in the day, the site and the timeline", () => {
+    const other = { ...site, host: "z.com" };
+    const live = withRunning({ ...data, sites: [other, site] }, focus({ startedAt: NOON - 10 * MINUTE, seenAt: NOON }), NOON);
+
+    expect(live.activity[TODAY]?.time).toBe(HOUR + 10 * MINUTE);
+    expect(live.sites[0]).toBe(other);
+    expect(live.sites[1]?.days[TODAY]?.time).toBe(HOUR + 10 * MINUTE);
+    expect(live.timelines[TODAY]).toEqual([["a.com", NOON - 3 * HOUR, NOON - 2 * HOUR], ["a.com", NOON - 10 * MINUTE, NOON]]);
+    expect(data.activity[TODAY]?.time).toBe(HOUR);
+  });
+
+  it("adds a site never seen before, and days the stretch reaches", () => {
+    const live = withRunning({ activity: {}, sites: [site], timelines: {} }, focus({ host: "b.com", startedAt: NOON - DAY / 2 - HOUR, seenAt: NOON }), NOON);
+
+    expect(live.sites.map(entry => entry.host)).toEqual(["a.com", "b.com"]);
+    expect(Object.keys(live.timelines).sort()).toEqual([toDayKey(NOON - DAY), TODAY]);
   });
 });
 
