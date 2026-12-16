@@ -41,6 +41,10 @@ export default defineConfig({
             required: ["none"],
           },
         },
+        // Firefox for Android reads it from 142, so it needs its own minimum.
+        gecko_android: {
+          strict_min_version: "142.0",
+        },
       },
     }),
   }),

@@ -9,7 +9,9 @@ Run `pnpm zip:firefox`. It makes two files in `.output/`:
 - `tabtime-<version>-firefox.zip`: the add-on, to upload first.
 - `tabtime-<version>-sources.zip`: the source code. Firefox asks for it because the code is bundled by a build tool. Upload it when the form asks whether the add-on is built from source; it must rebuild into exactly the uploaded add-on.
 
-The manifest already declares that TabTime collects no data (`data_collection_permissions` with `required: ["none"]`), which Firefox requires of new add-ons, and needs Firefox 140 or later.
+The manifest already declares that TabTime collects no data (`data_collection_permissions` with `required: ["none"]`), which Firefox requires of new add-ons. That is why it needs Firefox 140 or later on desktop, and 142 or later on Android (`gecko_android` in `wxt.config.ts`).
+
+The validator warns about an unsafe assignment to `innerHTML` in `chunks/SettingsView-*.js`. That is Svelte's own runtime, which turns the compiler's fixed template strings into DOM; the add-on has no `{@html}` or `innerHTML` of its own. The reviewer notes below say so.
 
 ## Describe the add-on
 
@@ -45,6 +47,8 @@ The versions below are package.json's `engines` and `packageManager`; check them
 > 3. pnpm build:firefox
 >
 > The built add-on is in .output/firefox-mv2/.
+>
+> The validator's "unsafe assignment to innerHTML" warning, in chunks/SettingsView-*.js, comes from Svelte's runtime: it builds DOM from the compiler's fixed template strings. The source has no {@html} and no innerHTML, and no dependency uses {@html}.
 >
 > To test: no account or setup is needed. Open a few tabs and click the TabTime button in the toolbar; the popup lists every tab with its age. Everything is stored on the device and nothing is sent anywhere; the only network activity is the popup loading site icons from the sites themselves.
 
