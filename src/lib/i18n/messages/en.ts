@@ -157,6 +157,19 @@ export const en = {
   settingSleep: "Put tabs to sleep after",
   settingSleepHint: "Unloads tabs you haven't switched to for this long, to free memory. They reload when you switch back.",
   settingSleepPinned: "Put pinned tabs to sleep too",
+  // Toolbar button
+  toolbarToday: (host: string, time: string): string => `${time} on ${host} today`,
+  toolbarTodayLimit: (host: string, time: string, limit: string): string => `${time} on ${host} today, of a ${limit} daily limit`,
+  toolbarTooMany: (count: number, cap: number): string => plural(L, count, { one: `# tab open, more than ${formatNumber(L, cap)}`, other: `# tabs open, more than ${formatNumber(L, cap)}` }),
+  sectionToolbar: "Toolbar button",
+  settingBadge: "Number on the button",
+  settingBadgeHint: "Its tooltip always tells the current tab's age, visits and time today.",
+  badgeAge: "Age of the tab",
+  badgeToday: "Time on the site today",
+  badgeCount: "Open tabs",
+  badgeOff: "Nothing",
+  settingTabCap: "Warn when more tabs are open than",
+  settingTabCapHint: "The number turns amber and shows how many are open.",
 
   // Settings
   appearance: "Appearance",

@@ -53,6 +53,9 @@ const SAMPLES: Record<string, Array<unknown>> = {
   spanHours: [2],
   spanDays: [7],
   tabActions: ["Inbox"],
+  toolbarToday: ["github.com", "25m"],
+  toolbarTodayLimit: ["github.com", "25m", "1h"],
+  toolbarTooMany: [52, 50],
 };
 
 // Messages that name the # character itself, rather than holding a plural placeholder.

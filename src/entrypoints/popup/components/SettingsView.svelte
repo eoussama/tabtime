@@ -10,7 +10,7 @@
 
   import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
-  import { FORGOTTEN_CHOICES, SLEEP_CHOICES } from "@/lib/constants/settings.constant";
+  import { BADGE_MODES, FORGOTTEN_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES } from "@/lib/constants/settings.constant";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
@@ -106,6 +106,28 @@
         <Switch id="setting-sleep-pinned" checked={settings.current.sleepPinned} onCheckedChange={value => settings.update({ sleepPinned: value })} />
       </SettingRow>
     {/if}
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="toolbar-title">
+    <h2 id="toolbar-title" class="py-1 text-sm font-medium">{t.sectionToolbar}</h2>
+
+    <SettingRow label={t.settingBadge} hint={t.settingBadgeHint}>
+      <ChoiceSelect
+        value={settings.current.badge}
+        options={BADGE_MODES.map(value => ({ value, label: { age: t.badgeAge, today: t.badgeToday, count: t.badgeCount, off: t.badgeOff }[value] }))}
+        label={t.settingBadge}
+        onchange={value => settings.update({ badge: value })}
+      />
+    </SettingRow>
+
+    <SettingRow label={t.settingTabCap} hint={t.settingTabCapHint}>
+      <ChoiceSelect
+        value={settings.current.tabCap}
+        options={TAB_CAP_CHOICES.map(value => ({ value, label: value === 0 ? t.never : fmt.number(value) }))}
+        label={t.settingTabCap}
+        onchange={value => settings.update({ tabCap: value })}
+      />
+    </SettingRow>
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">

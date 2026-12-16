@@ -187,3 +187,19 @@ test("keeps a tab open from its menu, so it cannot be closed from TabTime", asyn
   await expect(popup.getByRole("status")).toContainText("This tab is kept open");
   await expect(popup.getByRole("button", { name: /^Kept/ })).toBeVisible();
 });
+
+test("tells the current tab's age and visits in the toolbar button's tooltip", async ({ context, openPopup }) => {
+  const popup = await openPopup();
+  const page = await openSite(context, "tooltip");
+
+  await page.bringToFront();
+
+  const title = async () => popup.evaluate(async () => {
+    const api = (globalThis as unknown as { chrome: any }).chrome;
+    const [tab] = await api.tabs.query({ url: "http://localhost/tooltip" });
+
+    return api.action.getTitle({ tabId: tab.id });
+  });
+
+  await expect.poll(title).toMatch(/^TabTime\nOpen for \d+s\nOpened today at .+\n(Not visited yet|Visited once.*)\n\d+s on localhost today$/);
+});
