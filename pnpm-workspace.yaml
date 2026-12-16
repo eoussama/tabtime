@@ -11,8 +11,12 @@ shellEmulator: true
 
 # Transitive dev dependencies pinned to vulnerable ranges with no patched release:
 # - katex (GHSA-238p-pmpm-9mq7): pinned to ^0.16.0 by micromark-extension-math, via @eoussama/dx.
+# - minimatch (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4): pinned to ^10 by @stryker-mutator/core.
+# - qs (GHSA-6pq8-jhm2-2vcw and others): pinned to an older range by typed-rest-client, via @stryker-mutator/core.
 overrides:
   katex@>=0.11.0 <0.18.2: ^0.18.2
+  minimatch@>=7.0.0 <11.0.8: ^11.0.13
+  qs@<6.16.1: ^6.16.1
 
 # Dependencies allowed to run install scripts.
 allowBuilds:
