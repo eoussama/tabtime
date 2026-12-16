@@ -576,9 +576,11 @@
     return null;
   }
 
+  // The stores that are live. A browser whose store isn't keeps the link to the install section.
+  const LIVE = new Set(["edge", "firefox"]);
   const store = storeFor();
 
-  if (store) {
+  if (store && LIVE.has(store[0])) {
     const [id, name] = store;
     const add = $(".hero .btn.primary");
 
