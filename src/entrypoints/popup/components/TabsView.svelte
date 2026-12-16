@@ -13,6 +13,7 @@
   import MoonIcon from "@lucide/svelte/icons/moon";
   import XIcon from "@lucide/svelte/icons/x";
   import { onMount, tick } from "svelte";
+  import { slide } from "svelte/transition";
 
   import { Button } from "@/lib/components/ui/button";
   import * as DropdownMenu from "@/lib/components/ui/dropdown-menu";
@@ -61,6 +62,8 @@
   let previewId = $state<number | null>(null);
   // Tab whose menu is open, which keeps its buttons out while the pointer is in the menu.
   let menuId = $state<number | null>(null);
+  // True while the list is scrolled: the card shrinks to one line and the hints step aside, so the list gets the room.
+  let compact = $state(false);
   let closed = $state<ReadonlySet<number>>(new Set());
   let confirming = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
@@ -312,7 +315,26 @@
   function onsearch(): void {
     selected = 0;
     previewId = null;
+    compact = false;
     list?.scrollTo({ top: 0 });
+  }
+
+  // About how much taller the list gets when the card shrinks and the hints step aside, in pixels.
+  const COLLAPSE_GAIN = 180;
+
+  // The list only collapses the card when it would still scroll afterwards; a list that barely overflows
+  // would otherwise grow, fit, scroll back to the top and bring the card back, over and over.
+  function onlistscroll(): void {
+    if (!list) {
+      return;
+    }
+
+    if (!compact && list.scrollTop > 8 && list.scrollHeight - list.clientHeight > COLLAPSE_GAIN) {
+      compact = true;
+    }
+    else if (compact && list.scrollTop === 0) {
+      compact = false;
+    }
   }
 
   function onsort(next: string): void {
@@ -463,7 +485,7 @@
 {/snippet}
 
 {#if shown}
-  <TabCard tab={shown} current={shown.id === snapshot.currentTabId} {rank} count={tabs.length} {now} limit={shown.host ? (limits[shown.host] ?? null) : null} />
+  <TabCard tab={shown} current={shown.id === snapshot.currentTabId} {rank} count={tabs.length} {now} limit={shown.host ? (limits[shown.host] ?? null) : null} {compact} />
 {/if}
 
 <div class="flex flex-none gap-2 px-4 pt-3 pb-2">
@@ -498,6 +520,7 @@
   <ul
     class="m-0 list-none scroll-pane pt-0 pb-2"
     bind:this={list}
+    onscroll={onlistscroll}
     aria-label={t.openTabs}
     onpointerleave={() => (previewId = null)}
   >
@@ -519,13 +542,17 @@
     {/each}
   </ul>
 
-  <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
-    <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.switch}</span>
-    <span><span class="font-medium text-foreground">{t.hints.middleClick}</span> {t.hints.close}</span>
-    <span><span class="font-medium text-foreground">{t.hints.rightClick}</span> {t.hints.more}</span>
-    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
-    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
-  </p>
+  {#if !compact}
+    <div class="flex-none" transition:slide={{ duration: 150 }}>
+      <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
+        <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.switch}</span>
+        <span><span class="font-medium text-foreground">{t.hints.middleClick}</span> {t.hints.close}</span>
+        <span><span class="font-medium text-foreground">{t.hints.rightClick}</span> {t.hints.more}</span>
+        <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
+        <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
+      </p>
+    </div>
+  {/if}
 {/if}
 
 <SpanDialog

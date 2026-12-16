@@ -3,7 +3,8 @@
 @layer base {
   html,
   body {
-    @apply h-[580px] w-[420px] overflow-hidden;
+    /* 600 pixels is the tallest popup browsers allow. */
+    @apply h-[600px] w-[420px] overflow-hidden;
   }
 
   #app {

@@ -49,7 +49,7 @@ export const test = base.extend<TFixtures>({
     const context = await chromium.launchPersistentContext(profile, {
       channel: process.env.E2E_CHANNEL ?? "chromium",
       headless: true,
-      viewport: { width: 420, height: 580 },
+      viewport: { width: 420, height: 600 },
       args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`],
     });
 
