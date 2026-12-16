@@ -13,7 +13,7 @@
   import { MAIN_VIEWS } from "@/lib/constants/ui.constant";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
   import { readPreference, writePreference } from "@/lib/helpers/preference.helper";
-  import { loadSnapshot, watchStorage } from "@/lib/services/snapshot.service";
+  import { loadSnapshot, watchStorage, watchTabs } from "@/lib/services/snapshot.service";
   import { i18n } from "@/lib/state/settings.svelte";
   import { cn } from "@/lib/utils";
 
@@ -85,18 +85,26 @@
 
     let pending: ReturnType<typeof setTimeout> | undefined;
 
+    const later = (): void => {
+      clearTimeout(pending);
+      pending = setTimeout(refresh, 120);
+    };
+
     // Only the tab records feed the open tabs; other keys change without affecting them.
-    const stop = watchStorage((keys) => {
+    const stopStorage = watchStorage((keys) => {
       if (keys.includes("tabs")) {
-        clearTimeout(pending);
-        pending = setTimeout(refresh, 120);
+        later();
       }
     });
+
+    // Titles, icons, sound and sleep change in the browser without touching the records.
+    const stopTabs = watchTabs(later);
 
     return () => {
       clearInterval(timer);
       clearTimeout(pending);
-      stop();
+      stopStorage();
+      stopTabs();
     };
   });
 </script>

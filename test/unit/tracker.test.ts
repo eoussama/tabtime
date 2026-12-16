@@ -5,7 +5,8 @@ import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { toDayKey } from "../../src/lib/helpers/date.helper.ts";
-import { settled, startTracker } from "../../src/lib/services/tracker.service.ts";
+import { settled } from "../../src/lib/services/background.service.ts";
+import { startTracker } from "../../src/lib/services/tracker.service.ts";
 import { fakeEvent } from "./fake-event.ts";
 import { browserTab as tab } from "./fakes.ts";
 
@@ -412,12 +413,12 @@ describe("startTracker", () => {
 
     it("reopens tabs closed in bulk where they were, with their ages", async () => {
       await start();
-      const window = await fakeBrowser.windows.create({});
+      const other = (await fakeBrowser.windows.create({}))!;
       const record = { openedAt: 5, estimated: false, visits: 2, lastVisitedAt: 9 };
       const message = {
         type: "reopen-tabs",
         tabs: [
-          { url: "https://b.com/", windowId: window.id, index: 1, pinned: false, record },
+          { url: "https://b.com/", windowId: other.id, index: 1, pinned: false, record },
           { url: "https://a.com/", windowId: 99_999, index: 0, pinned: true, record: { ...record, visits: 4 } },
         ],
       };
@@ -458,6 +459,62 @@ describe("startTracker", () => {
       expect(await reply([{ ...valid, record: { ...valid.record, visits: "0" } }])).toEqual([false]);
       expect(await reply([{ ...valid, record: { ...valid.record, lastVisitedAt: "9" } }])).toEqual([false]);
       expect(await fakeBrowser.runtime.onMessage.trigger("nope", {}, () => undefined)).toEqual([false]);
+    });
+
+    it("keeps a tab and stops the browser from unloading it, then lets it go", async () => {
+      await start();
+      const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+      const created = await fakeBrowser.tabs.create({ url: "https://a.com/" });
+
+      await settled();
+      expect(await send({ type: "keep", tabId: created.id, kept: true })).toEqual({ ok: true });
+      expect((await stored()).tabs[created.id!].kept).toBe(true);
+      expect(update).toHaveBeenLastCalledWith(created.id, { autoDiscardable: false });
+
+      expect(await send({ type: "keep", tabId: created.id, kept: false })).toEqual({ ok: true });
+      expect((await stored()).tabs[created.id!].kept).toBe(false);
+      expect(update).toHaveBeenLastCalledWith(created.id, { autoDiscardable: true });
+    });
+
+    it("keeps a tab it has no record of, but never a private one", async () => {
+      await start();
+      vi.spyOn(browser.tabs, "update").mockRejectedValue(new Error("unsupported"));
+      vi.spyOn(browser.tabs, "get").mockImplementation((async (id: number) => tab(id, "https://a.com/", { incognito: id === 2, lastAccessed: 5 })) as never);
+
+      expect(await send({ type: "keep", tabId: 1, kept: true })).toEqual({ ok: true });
+      expect((await stored()).tabs[1]).toEqual(expect.objectContaining({ kept: true, estimated: true, openedAt: 5 }));
+      expect(await send({ type: "keep", tabId: 2, kept: true })).toEqual({ ok: false });
+      expect(await fakeBrowser.runtime.onMessage.trigger({ type: "keep", tabId: "1", kept: true }, {}, () => undefined)).toEqual([false]);
+    });
+
+    it("protects kept tabs again when they come back", async () => {
+      const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+      const kept = { url: "https://k.com/", index: 0, openedAt: 1, estimated: false, visits: 0, lastVisitedAt: null, kept: true };
+
+      // After a restart, restored tabs take their records back.
+      await fakeBrowser.tabs.create({ url: "https://k.com/" });
+      const live = (await browser.tabs.query({})).find(entry => entry.url === "https://k.com/")!;
+
+      await browser.storage.local.set({ tabs: { [live.id!]: kept } });
+      await start({ newSession: true });
+      expect(update).toHaveBeenCalledWith(live.id, { autoDiscardable: false });
+
+      // A tab of a reopened window takes its orphaned record back.
+      update.mockClear();
+      await browser.storage.local.set({ orphans: [{ ...kept, url: "https://o.com/", orphanedAt: Date.now() }] });
+      await fakeBrowser.tabs.onCreated.trigger(tab(50, "https://o.com/"));
+      await settled();
+      expect(update).toHaveBeenCalledWith(50, { autoDiscardable: false });
+
+      // A kept tab reopened from the Closed view gets its record back.
+      update.mockClear();
+      const closedAt = Date.now() - MINUTE;
+
+      await browser.storage.local.set({ closed: [{ ...kept, url: "https://c.com/", closedAt }] });
+      vi.spyOn(browser.sessions, "getRecentlyClosed").mockResolvedValue([{ lastModified: Math.floor(closedAt / 1000), tab: tab(1, "https://c.com/", { sessionId: "s1" }) }] as never);
+      vi.spyOn(browser.sessions, "restore").mockResolvedValue({ lastModified: 0, tab: tab(60, "https://c.com/") } as never);
+      expect(await send({ type: "restore-session", sessionId: "s1" })).toEqual({ ok: true });
+      expect(update).toHaveBeenCalledWith(60, { autoDiscardable: false });
     });
 
     it("reports a failure", async () => {

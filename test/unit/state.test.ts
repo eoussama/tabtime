@@ -259,15 +259,19 @@ describe("small modules", () => {
     expect(cn("px-2 text-sm", false && "hidden", "px-4")).toBe("text-sm px-4");
   });
 
-  it("starts the tracker in the background", async () => {
+  it("starts the background services", async () => {
     vi.resetModules();
     vi.doMock("../../src/lib/services/tracker.service.ts", () => ({ startTracker: vi.fn() }));
+    vi.doMock("../../src/lib/services/sleep.service.ts", () => ({ startSleep: vi.fn() }));
 
     const { startTracker } = await import("../../src/lib/services/tracker.service.ts");
+    const { startSleep } = await import("../../src/lib/services/sleep.service.ts");
     const background = (await import("../../src/entrypoints/background.ts")).default as unknown as { main: () => void };
 
     background.main();
     expect(startTracker).toHaveBeenCalledTimes(1);
+    expect(startSleep).toHaveBeenCalledTimes(1);
     vi.doUnmock("../../src/lib/services/tracker.service.ts");
+    vi.doUnmock("../../src/lib/services/sleep.service.ts");
   });
 });

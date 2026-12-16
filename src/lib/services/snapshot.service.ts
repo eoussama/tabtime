@@ -143,6 +143,48 @@ export async function reopenTabs(tabs: ReadonlyArray<TTabView>): Promise<boolean
 
 /**
  * @description
+ * Keep a tab, or stop keeping it. TabTime never closes or puts to sleep a kept tab.
+ *
+ * @param tabId - The tab id
+ * @param kept - True to keep the tab
+ * @returns True if the change was saved, false otherwise
+ */
+export async function keepTab(tabId: number, kept: boolean): Promise<boolean> {
+  return sendToBackground({ type: "keep", tabId, kept });
+}
+
+/**
+ * @description
+ * Put a tab to sleep: the browser unloads it to free memory, and reloads it when it is switched to
+ *
+ * @param tabId - The tab id
+ * @returns A promise that resolves once the tab sleeps
+ */
+export async function sleepTab(tabId: number): Promise<void> {
+  await browser.tabs.discard(tabId);
+}
+
+/**
+ * @description
+ * Call a function when an open tab changes in a way the tab list shows: its page, title, icon, sound or sleep
+ *
+ * @param callback - The function to call
+ * @returns A function that stops watching
+ */
+export function watchTabs(callback: () => void): () => void {
+  const listener = (_tabId: number, info: Browser.tabs.OnUpdatedInfo): void => {
+    if (["url", "title", "favIconUrl", "audible", "discarded", "pinned"].some(key => key in info)) {
+      callback();
+    }
+  };
+
+  browser.tabs.onUpdated.addListener(listener);
+
+  return () => browser.tabs.onUpdated.removeListener(listener);
+}
+
+/**
+ * @description
  * Ask the background to delete the activity history
  *
  * @returns True if the history was deleted, false otherwise

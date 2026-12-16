@@ -64,3 +64,20 @@ export const STORAGE_KEYS = {
   limitsReached: "limitsReached",
   focus: "focus",
 } as const;
+
+/**
+ * @description
+ * Names of the background alarms
+ */
+export const ALARMS = {
+  sleep: "sleep",
+  tick: "tick",
+  limit: "limit",
+  reminderPrefix: "remind:",
+} as const;
+
+/**
+ * @description
+ * How often tabs are checked for sleep, in minutes
+ */
+export const SLEEP_CHECK_MINUTES = 5;

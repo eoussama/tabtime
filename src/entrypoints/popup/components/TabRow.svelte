@@ -1,10 +1,15 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
   import type { TAgeLevel } from "@/lib/helpers/duration.helper";
   import type { TTabView } from "@/lib/types/view.type";
 
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import LockIcon from "@lucide/svelte/icons/lock";
   import XIcon from "@lucide/svelte/icons/x";
 
   import { Button } from "@/lib/components/ui/button";
+  import * as DropdownMenu from "@/lib/components/ui/dropdown-menu";
   import * as Tooltip from "@/lib/components/ui/tooltip";
   import { getAgeLevel } from "@/lib/helpers/duration.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
@@ -26,9 +31,11 @@
     onopen: (tab: TTabView) => void;
     onclose: (tab: TTabView) => void;
     onhover: (index: number) => void;
+    onmenu: (tab: TTabView, open: boolean) => void;
+    menu: Snippet<[TTabView]>;
   };
 
-  const { tab, index, now, selected, active, current, onopen, onclose, onhover }: TProps = $props();
+  const { tab, index, now, selected, active, current, onopen, onclose, onhover, onmenu, menu }: TProps = $props();
 
   // Older tabs get warmer colors, so long-forgotten ones stand out.
   const AGE_STYLES: Record<TAgeLevel, string> = {
@@ -38,8 +45,13 @@
     weeks: "bg-amber-500/15 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300",
   };
 
+  // Each action button is 28px wide, with a 6px gap after the last one.
+  const BUTTON_WIDTH = 30;
 
+  const t = $derived(i18n.t);
   const age = $derived(now - tab.openedAt);
+  const name = $derived(getTitle(tab.title, tab.url, t.newTab));
+  const width = $derived(active ? (tab.kept ? 1 : 2) * BUTTON_WIDTH + 4 : 0);
 
   function onmousedown(event: MouseEvent): void {
     // A middle press starts autoscrolling on some systems, which swallows the click.
@@ -79,10 +91,13 @@
   >
     <PageLine title={tab.title} url={tab.url} host={tab.host} favicon={tab.favicon}>
       {#snippet tags()}
-        {#if current}<span class="{TAG} bg-brand-soft text-brand-text">{i18n.t.tagCurrent}</span>{/if}
-        {#if tab.pinned}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPinned}</span>{/if}
-        {#if tab.audible}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagPlaying}</span>{/if}
-        {#if tab.discarded}<span class="{TAG} bg-muted text-muted-foreground">{i18n.t.tagSleeping}</span>{/if}
+        {#if current}<span class="{TAG} bg-brand-soft text-brand-text">{t.tagCurrent}</span>{/if}
+        {#if tab.kept}
+          <span class="{TAG} inline-flex items-center gap-0.5 bg-muted text-muted-foreground"><LockIcon class="size-2.5" />{t.tagKept}</span>
+        {/if}
+        {#if tab.pinned}<span class="{TAG} bg-muted text-muted-foreground">{t.tagPinned}</span>{/if}
+        {#if tab.audible}<span class="{TAG} bg-muted text-muted-foreground">{t.tagPlaying}</span>{/if}
+        {#if tab.discarded}<span class="{TAG} bg-muted text-muted-foreground">{t.tagSleeping}</span>{/if}
       {/snippet}
     </PageLine>
 
@@ -93,23 +108,42 @@
 
   <!--
     Collapsed until the row is hovered or reached with the arrow keys, then it widens and pushes the age chip aside.
-    The button only exists on that row, so long lists do not build one per tab.
+    The buttons only exist on that row, so long lists do not build them for every tab.
   -->
-  <div class="flex w-0 flex-none justify-start overflow-hidden transition-[width] duration-150 ease-out group-data-[active=true]:w-[34px] motion-reduce:transition-none">
+  <div class="flex flex-none items-center justify-end gap-0.5 overflow-hidden pe-1.5 transition-[width] duration-150 ease-out motion-reduce:transition-none" style:width="{width}px">
     {#if active}
-      <Tooltip.Trigger tether={tooltip} payload={i18n.t.closeTab} onclick={() => onclose(tab)}>
-        {#snippet child({ props })}
-          <Button
-            {...props}
-            variant="ghost"
-            size="icon-sm"
-            class="me-1.5 flex-none text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-            aria-label={i18n.t.closeTabNamed(getTitle(tab.title, tab.url, i18n.t.newTab))}
-          >
-            <XIcon />
-          </Button>
-        {/snippet}
-      </Tooltip.Trigger>
+      <DropdownMenu.Root onOpenChange={open => onmenu(tab, open)}>
+        <Tooltip.Trigger tether={tooltip} payload={t.moreActions}>
+          {#snippet child({ props: tooltipProps })}
+            <DropdownMenu.Trigger {...tooltipProps}>
+              {#snippet child({ props })}
+                <Button {...props} variant="ghost" size="icon-sm" class="flex-none text-muted-foreground" aria-label={t.tabActions(name)}>
+                  <EllipsisIcon />
+                </Button>
+              {/snippet}
+            </DropdownMenu.Trigger>
+          {/snippet}
+        </Tooltip.Trigger>
+        <DropdownMenu.Content align="end" class="w-auto min-w-52">
+          {@render menu(tab)}
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+
+      {#if !tab.kept}
+        <Tooltip.Trigger tether={tooltip} payload={t.closeTab} onclick={() => onclose(tab)}>
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              variant="ghost"
+              size="icon-sm"
+              class="flex-none text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+              aria-label={t.closeTabNamed(name)}
+            >
+              <XIcon />
+            </Button>
+          {/snippet}
+        </Tooltip.Trigger>
+      {/if}
     {/if}
   </div>
 </li>

@@ -3,9 +3,14 @@
   import type { TSnapshot, TSortMode, TTabView } from "@/lib/types/view.type";
 
   import { tryCatch } from "@eoussama/core";
+  import LockIcon from "@lucide/svelte/icons/lock";
+  import LockOpenIcon from "@lucide/svelte/icons/lock-open";
+  import MoonIcon from "@lucide/svelte/icons/moon";
+  import XIcon from "@lucide/svelte/icons/x";
   import { onMount, tick } from "svelte";
 
   import { Button } from "@/lib/components/ui/button";
+  import * as DropdownMenu from "@/lib/components/ui/dropdown-menu";
   import * as Select from "@/lib/components/ui/select";
   import { DAY, MINUTE } from "@/lib/constants/time.constant";
   import { SORT_MODES, TAB_FILTERS } from "@/lib/constants/ui.constant";
@@ -15,7 +20,7 @@
   import { matchesTerms, searchTabs, toTerms } from "@/lib/helpers/search.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
   import { findClosedTab, restoreSession } from "@/lib/services/sessions.service";
-  import { closeTab, closeTabs, reopenTabs, switchToTab } from "@/lib/services/snapshot.service";
+  import { closeTab, closeTabs, keepTab, reopenTabs, sleepTab, switchToTab } from "@/lib/services/snapshot.service";
   import { i18n, settings } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
@@ -39,6 +44,8 @@
   let selected = $state(0);
   // Tab shown in the card while hovering or moving through the list, the current tab otherwise.
   let previewId = $state<number | null>(null);
+  // Tab whose menu is open, which keeps its buttons out while the pointer is in the menu.
+  let menuId = $state<number | null>(null);
   let closed = $state<ReadonlySet<number>>(new Set());
   let confirming = $state(false);
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
@@ -134,6 +141,12 @@
   }
 
   async function close(tab: TTabView): Promise<void> {
+    if (tab.kept) {
+      toast.show(t.keptNoClose);
+
+      return;
+    }
+
     hide([tab.id]);
     const [error] = await tryCatch(closeTab(tab.id));
 
@@ -155,6 +168,25 @@
     if (!restored) {
       toast.show(t.undoFailed);
     }
+  }
+
+  async function keep(tab: TTabView): Promise<void> {
+    if (!(await keepTab(tab.id, !tab.kept))) {
+      toast.show(t.keepFailed);
+    }
+  }
+
+  async function sleep(tab: TTabView): Promise<void> {
+    const [error] = await tryCatch(sleepTab(tab.id));
+
+    if (error) {
+      console.error("[TabTime] putting the tab to sleep failed:", error);
+      toast.show(t.sleepFailed);
+    }
+  }
+
+  function onmenu(tab: TTabView, open: boolean): void {
+    menuId = open ? tab.id : null;
   }
 
   async function closeMany(): Promise<void> {
@@ -275,6 +307,23 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
+{#snippet menu(tab: TTabView)}
+  <DropdownMenu.Item onSelect={() => keep(tab)}>
+    {#if tab.kept}<LockOpenIcon />{t.unkeepTab}{:else}<LockIcon />{t.keepTab}{/if}
+  </DropdownMenu.Item>
+  {#if !tab.discarded && tab.id !== snapshot.currentTabId && !tab.kept}
+    <DropdownMenu.Item onSelect={() => sleep(tab)}>
+      <MoonIcon />{t.sleepTab}
+    </DropdownMenu.Item>
+  {/if}
+  {#if !tab.kept}
+    <DropdownMenu.Separator />
+    <DropdownMenu.Item variant="destructive" onSelect={() => close(tab)}>
+      <XIcon />{t.closeTab}
+    </DropdownMenu.Item>
+  {/if}
+{/snippet}
+
 {#if shown}
   <TabCard tab={shown} current={shown.id === snapshot.currentTabId} {rank} count={tabs.length} {now} />
 {/if}
@@ -320,11 +369,13 @@
         {index}
         {now}
         selected={index === selected}
-        active={tab.id === previewId}
+        active={tab.id === previewId || tab.id === menuId}
         current={tab.id === snapshot.currentTabId}
         onopen={open}
         onclose={close}
         onhover={preview}
+        {onmenu}
+        {menu}
       />
     {/each}
   </ul>

@@ -21,6 +21,7 @@ export type TStoredTab = {
   openedAt: number;
   estimated: boolean;
   visits: number;
+  kept?: boolean;
 };
 
 type TFixtures = {

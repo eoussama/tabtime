@@ -33,6 +33,32 @@ export async function readSettings(): Promise<TSettings> {
   return (await readStoredSettings()) ?? parseSettings(null);
 }
 
+// The background reads the settings often, so it keeps them until they change.
+let cached: TNullable<Promise<TSettings>> = null;
+
+/**
+ * @description
+ * Read the settings once, until they change. Watch the settings with forgetSettings to keep this fresh.
+ *
+ * @returns The settings
+ */
+export async function getSettings(): Promise<TSettings> {
+  cached ??= readSettings().catch((error: unknown) => {
+    cached = null;
+    throw error;
+  });
+
+  return cached;
+}
+
+/**
+ * @description
+ * Drop the settings read by getSettings, so the next call reads them again
+ */
+export function forgetSettings(): void {
+  cached = null;
+}
+
 /**
  * @description
  * Save the settings

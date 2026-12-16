@@ -4,7 +4,7 @@ import { browser } from "wxt/browser";
 import { DEFAULT_SETTINGS } from "../../src/lib/constants/settings.constant.ts";
 import { HOUR, MINUTE } from "../../src/lib/constants/time.constant.ts";
 import { isValidSpan, parseLimits, parseSettings, resolveWeekStart } from "../../src/lib/helpers/settings.helper.ts";
-import { readLimits, readSettings, readStoredSettings, watchSettings, writeLimit, writeSettings } from "../../src/lib/services/settings.service.ts";
+import { forgetSettings, getSettings, readLimits, readSettings, readStoredSettings, watchSettings, writeLimit, writeSettings } from "../../src/lib/services/settings.service.ts";
 
 
 
@@ -81,6 +81,20 @@ describe("settings service", () => {
 
     await writeSettings({ ...DEFAULT_SETTINGS, badge: "off" });
     expect(await readSettings()).toEqual({ ...DEFAULT_SETTINGS, badge: "off" });
+  });
+
+  it("reads the settings once until told to forget them, and tries again after a failure", async () => {
+    forgetSettings();
+    const get = vi.spyOn(browser.storage.local, "get");
+
+    get.mockRejectedValueOnce(new Error("storage is gone"));
+    await expect(getSettings()).rejects.toThrow("storage is gone");
+    expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
+
+    await writeSettings({ ...DEFAULT_SETTINGS, tabCap: 30 });
+    expect((await getSettings()).tabCap).toBe(0);
+    forgetSettings();
+    expect((await getSettings()).tabCap).toBe(30);
   });
 
   it("sets and removes daily limits", async () => {

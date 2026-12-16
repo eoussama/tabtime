@@ -21,7 +21,8 @@ export type TReopenTab = {
 export type TMessage
   = | { type: "clear-activity" }
     | { type: "restore-session"; sessionId: string }
-    | { type: "reopen-tabs"; tabs: Array<TReopenTab> };
+    | { type: "reopen-tabs"; tabs: Array<TReopenTab> }
+    | { type: "keep"; tabId: number; kept: boolean };
 
 /**
  * @description

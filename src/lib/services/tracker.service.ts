@@ -13,10 +13,10 @@ import { HISTORY_DAYS, STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking
 import { countDay, countSite, pruneDays, pruneSite } from "../helpers/activity.helper.ts";
 import { forgetExpired, fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
 import { getOldestDayKey, toDayKey } from "../helpers/date.helper.ts";
-import { createQueue } from "../helpers/queue.helper.ts";
 import { createRecord, estimateRecord, fromOrphan, isAdoptable, reconcileTabs, takeOrphan, toOrphan } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isStorableIcon } from "../helpers/url.helper.ts";
-import { readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "./storage.service.ts";
+import { enqueue, getSession, resetSession, run } from "./background.service.ts";
+import { readActivity, readAll, readClosed, readSite, readTrackerState, remove, siteKey, write } from "./storage.service.ts";
 
 
 
@@ -35,55 +35,6 @@ type TAccess = {
   kind: TAccessKind;
   favicon?: TUnsafe<string>;
 };
-
-const enqueue = createQueue();
-
-// When the browser session started does not change while the background runs, so it is read once.
-let session: TNullable<Promise<{ startedAt: number; isNew: boolean }>> = null;
-
-/**
- * @description
- * Get when the browser session started, reading it once per background start
- *
- * @param now - The current time in milliseconds since the epoch
- * @returns When the session started, and whether it started with this background
- */
-async function getSession(now: number): Promise<{ startedAt: number; isNew: boolean }> {
-  // A failed read is not kept, so the next handler tries again.
-  session ??= readSession(now).catch((error: unknown) => {
-    session = null;
-    throw error;
-  });
-
-  return session;
-}
-
-/**
- * @description
- * Queue a handler, logging its failure without stopping the queue
- *
- * @param name - The handler name, used in logs
- * @param task - The handler
- */
-function run(name: string, task: () => Promise<void>): void {
-  void enqueue(async () => {
-    const [error] = await tryCatch(task);
-
-    if (error) {
-      console.error(`[TabTime] ${name} failed:`, error);
-    }
-  });
-}
-
-/**
- * @description
- * Wait until every handler queued so far has run, so the stored state is consistent
- *
- * @returns A promise that resolves once the queue is idle
- */
-export async function settled(): Promise<void> {
-  await enqueue(async () => undefined);
-}
 
 /**
  * @description
@@ -184,6 +135,18 @@ async function saveTabs(tabs: TTabRecords, now: number, access: TAccess): Promis
 
 /**
  * @description
+ * Stop the browser from unloading kept tabs on its own, and let it unload them again once they are no longer kept.
+ * Not every browser supports this, so failures are ignored.
+ *
+ * @param records - The records of the tabs to update, keyed by tab id
+ * @returns A promise that resolves once every tab is updated
+ */
+async function protectKept(records: TTabRecords): Promise<void> {
+  await Promise.all(Object.entries(records).map(async ([key, record]) => tryCatch(browser.tabs.update(Number(key), { autoDiscardable: record.kept !== true }))));
+}
+
+/**
+ * @description
  * Give a tab the orphaned record matching its URL, unless another tab opened it
  *
  * @param state - The tracker state
@@ -205,10 +168,16 @@ async function adoptOrphan(state: TTrackerState, key: string, tab: Browser.tabs.
     return false;
   }
 
+  const record = fromOrphan(taken.item, index);
+
   await write({
-    [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: fromOrphan(taken.item, index) },
+    [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: record },
     [STORAGE_KEYS.orphans]: taken.rest,
   });
+
+  if (record.kept) {
+    await protectKept({ [key]: record });
+  }
 
   return true;
 }
@@ -223,7 +192,7 @@ async function adoptOrphan(state: TTrackerState, key: string, tab: Browser.tabs.
 async function reconcile(): Promise<void> {
   const now = Date.now();
   const [tabs, state, closed, { startedAt, isNew }] = await Promise.all([browser.tabs.query({}), readTrackerState(), readClosed(), getSession(now)]);
-  const kept = forgetExpired(closed, now);
+  const recent = forgetExpired(closed, now);
   const writes: TWrites = {};
 
   const result = reconcileTabs({
@@ -239,13 +208,15 @@ async function reconcile(): Promise<void> {
     Object.assign(writes, { [STORAGE_KEYS.tabs]: result.records, [STORAGE_KEYS.orphans]: result.orphans });
   }
 
-  if (kept.length !== closed.length) {
-    writes[STORAGE_KEYS.closed] = kept;
+  if (recent.length !== closed.length) {
+    writes[STORAGE_KEYS.closed] = recent;
   }
 
   await write(writes);
 
   if (isNew) {
+    // Restored tabs are new to the browser, which forgot they should not be unloaded.
+    await protectKept(Object.fromEntries(Object.entries(result.records).filter(([, record]) => record.kept)));
     await pruneHistory(now);
   }
 }
@@ -436,11 +407,16 @@ async function restoreSession(sessionId: string): Promise<void> {
   }
 
   const state = await readTrackerState();
+  const record = fromClosed(taken.item, tab.index);
 
   await write({
-    [STORAGE_KEYS.tabs]: { ...state.tabs, [String(tab.id)]: fromClosed(taken.item, tab.index) },
+    [STORAGE_KEYS.tabs]: { ...state.tabs, [String(tab.id)]: record },
     [STORAGE_KEYS.closed]: taken.rest,
   });
+
+  if (record.kept) {
+    await protectKept({ [String(tab.id)]: record });
+  }
 }
 
 /**
@@ -493,6 +469,35 @@ async function reopenTabs(tabs: Array<TReopenTab>): Promise<void> {
   if (failed > 0) {
     throw new Error(`${failed} of ${tabs.length} tabs could not be reopened`);
   }
+}
+
+/**
+ * @description
+ * Keep a tab, or stop keeping it. TabTime never closes a kept tab or puts it to sleep.
+ *
+ * @param tabId - The tab id
+ * @param kept - True to keep the tab
+ * @returns A promise that resolves once the tab is kept or not
+ */
+async function setKept(tabId: number, kept: boolean): Promise<void> {
+  const key = String(tabId);
+  const state = await readTrackerState();
+  let record = state.tabs[key];
+
+  if (!record) {
+    const live = toLiveTab(await browser.tabs.get(tabId));
+
+    if (!live) {
+      throw new Error("Private tabs cannot be kept");
+    }
+
+    record = estimateRecord(live, Date.now());
+  }
+
+  const next = { ...record, kept };
+
+  await write({ [STORAGE_KEYS.tabs]: { ...state.tabs, [key]: next } });
+  await protectKept({ [key]: next });
 }
 
 /**
@@ -579,6 +584,9 @@ function isMessage(value: unknown): value is TMessage {
     case "reopen-tabs":
       return Array.isArray(value.tabs) && value.tabs.every(isReopenTab);
 
+    case "keep":
+      return typeof value.tabId === "number" && typeof value.kept === "boolean";
+
     default:
       return false;
   }
@@ -599,6 +607,9 @@ function handlerOf(message: TMessage): () => Promise<void> {
     case "reopen-tabs":
       return () => reopenTabs(message.tabs);
 
+    case "keep":
+      return () => setKept(message.tabId, message.kept);
+
     default:
       return clearActivity;
   }
@@ -609,7 +620,7 @@ function handlerOf(message: TMessage): () => Promise<void> {
  * Start tracking tabs. Listeners are registered synchronously, as background service workers require.
  */
 export function startTracker(): void {
-  session = null;
+  resetSession();
   run("reconcile", reconcile);
 
   browser.tabs.onCreated.addListener((tab) => {

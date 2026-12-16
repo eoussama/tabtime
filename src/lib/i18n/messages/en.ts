@@ -142,6 +142,21 @@ export const en = {
   spanMinutes: (count: number): string => plural(L, count, { one: "# minute", other: "# minutes" }),
   spanHours: (count: number): string => plural(L, count, { one: "# hour", other: "# hours" }),
   spanDays: (count: number): string => plural(L, count, { one: "# day", other: "# days" }),
+  never: "Never",
+
+  // Tab actions
+  moreActions: "More actions",
+  tabActions: (title: string): string => `More actions for ${title}`,
+  keepTab: "Keep open",
+  unkeepTab: "Stop keeping open",
+  tagKept: "Kept",
+  keptNoClose: "This tab is kept open. Stop keeping it to close it.",
+  keepFailed: "The tab could not be changed.",
+  sleepTab: "Put to sleep",
+  sleepFailed: "The tab could not be put to sleep.",
+  settingSleep: "Put tabs to sleep after",
+  settingSleepHint: "Unloads tabs you haven't switched to for this long, to free memory. They reload when you switch back.",
+  settingSleepPinned: "Put pinned tabs to sleep too",
 
   // Settings
   appearance: "Appearance",

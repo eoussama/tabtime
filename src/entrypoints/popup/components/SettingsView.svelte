@@ -10,7 +10,7 @@
 
   import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
-  import { FORGOTTEN_CHOICES } from "@/lib/constants/settings.constant";
+  import { FORGOTTEN_CHOICES, SLEEP_CHOICES } from "@/lib/constants/settings.constant";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
@@ -91,6 +91,21 @@
     <SettingRow label={t.settingIgnoreHash} hint={t.settingIgnoreHashHint} id="setting-ignore-hash">
       <Switch id="setting-ignore-hash" checked={settings.current.ignoreHash} onCheckedChange={value => settings.update({ ignoreHash: value })} />
     </SettingRow>
+
+    <SettingRow label={t.settingSleep} hint={t.settingSleepHint}>
+      <ChoiceSelect
+        value={settings.current.sleepAfter}
+        options={SLEEP_CHOICES.map(value => ({ value, label: value === 0 ? t.never : fmt.span(value) }))}
+        label={t.settingSleep}
+        onchange={value => settings.update({ sleepAfter: value })}
+      />
+    </SettingRow>
+
+    {#if settings.current.sleepAfter > 0}
+      <SettingRow label={t.settingSleepPinned} id="setting-sleep-pinned">
+        <Switch id="setting-sleep-pinned" checked={settings.current.sleepPinned} onCheckedChange={value => settings.update({ sleepPinned: value })} />
+      </SettingRow>
+    {/if}
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">

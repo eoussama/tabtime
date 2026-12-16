@@ -167,3 +167,23 @@ test("searches and filters the recently closed tabs", async ({ context, openPopu
   await popup.getByRole("button", { name: /^Tabs/ }).click();
   await expect(popup.getByRole("button", { name: /^Reopen/ })).toHaveCount(2);
 });
+
+test("keeps a tab open from its menu, so it cannot be closed from TabTime", async ({ context, openPopup }) => {
+  await openSite(context, "precious");
+
+  const popup = await openPopup();
+  const row = popup.locator(rows, { hasText: "Page /precious" });
+
+  await row.hover();
+  await row.getByRole("button", { name: "More actions for Page /precious" }).click();
+  await popup.getByRole("menuitem", { name: "Keep open" }).click();
+
+  await expect(row).toContainText("Kept");
+  await expect.poll(async () => (await recordOf(popup, "precious"))?.kept).toBe(true);
+
+  await row.hover();
+  await expect(row.getByRole("button", { name: /^Close/ })).toHaveCount(0);
+  await row.click({ button: "middle" });
+  await expect(popup.getByRole("status")).toContainText("This tab is kept open");
+  await expect(popup.getByRole("button", { name: /^Kept/ })).toBeVisible();
+});

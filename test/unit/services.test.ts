@@ -2,9 +2,10 @@ import type { Browser } from "wxt/browser";
 
 import { describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
+import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { findClosedTab, loadClosed, restoreSession, watchClosed } from "../../src/lib/services/sessions.service.ts";
-import { clearActivity, closeTab, closeTabs, loadActivity, loadSnapshot, reopenTabs, switchToTab, watchStorage } from "../../src/lib/services/snapshot.service.ts";
+import { clearActivity, closeTab, closeTabs, keepTab, loadActivity, loadSnapshot, reopenTabs, sleepTab, switchToTab, watchStorage, watchTabs } from "../../src/lib/services/snapshot.service.ts";
 import { readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "../../src/lib/services/storage.service.ts";
 import { fakeEvent } from "./fake-event.ts";
 import { browserTab as tab } from "./fakes.ts";
@@ -121,6 +122,30 @@ describe("snapshot service", () => {
 
     await closeTabs([view(8, ""), view(9, "")]);
     expect(removeTab).toHaveBeenCalledWith([8, 9]);
+  });
+
+  it("keeps tabs through the background, and puts tabs to sleep", async () => {
+    const send = vi.spyOn(browser.runtime, "sendMessage").mockResolvedValueOnce({ ok: true } as never);
+    const discard = vi.spyOn(browser.tabs, "discard").mockResolvedValue(undefined as never);
+
+    expect(await keepTab(4, true)).toBe(true);
+    expect(send).toHaveBeenCalledWith({ type: "keep", tabId: 4, kept: true });
+
+    await sleepTab(4);
+    expect(discard).toHaveBeenCalledWith(4);
+  });
+
+  it("watches the tab changes the list shows, until stopped", async () => {
+    const callback = vi.fn();
+    const stop = watchTabs(callback);
+
+    await fakeBrowser.tabs.onUpdated.trigger(1, { status: "loading" }, tab(1, ""));
+    await fakeBrowser.tabs.onUpdated.trigger(1, { discarded: true }, tab(1, ""));
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    stop();
+    await fakeBrowser.tabs.onUpdated.trigger(1, { title: "x" }, tab(1, ""));
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   it("asks the background to reopen tabs closed in bulk, with their ages", async () => {

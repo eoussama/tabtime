@@ -52,6 +52,7 @@ const SAMPLES: Record<string, Array<unknown>> = {
   spanMinutes: [30],
   spanHours: [2],
   spanDays: [7],
+  tabActions: ["Inbox"],
 };
 
 // Messages that name the # character itself, rather than holding a plural placeholder.
