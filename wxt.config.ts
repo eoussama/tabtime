@@ -18,7 +18,7 @@ export default defineConfig({
     homepage_url: "https://github.com/eoussama/tabtime",
     permissions: ["tabs", "storage", "sessions"],
     action: {
-      default_title: "Tab Time",
+      default_title: "TabTime",
     },
     ...(browser === "firefox" && {
       browser_specific_settings: {

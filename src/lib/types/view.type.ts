@@ -84,7 +84,7 @@ export type TClosedView
 
     /**
      * @description
-     * How long the tab was open, when Tab Time tracked it
+     * How long the tab was open, when TabTime tracked it
      */
     openFor: TNullable<number>;
   }

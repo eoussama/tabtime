@@ -61,7 +61,7 @@
     const [error] = await tryCatch(switchToTab(tab));
 
     if (error) {
-      console.error("[Tab Time] switching tabs failed:", error);
+      console.error("[TabTime] switching tabs failed:", error);
 
       return;
     }
@@ -76,7 +76,7 @@
     const [error] = await tryCatch(closeTab(tab.id));
 
     if (error) {
-      console.error("[Tab Time] closing the tab failed:", error);
+      console.error("[TabTime] closing the tab failed:", error);
       closed = new Set([...closed].filter(id => id !== tab.id));
 
       return;

@@ -69,7 +69,7 @@
     const [error, next] = await tryCatch(loadActivity());
 
     if (error) {
-      console.error("[Tab Time] loading activity failed:", error);
+      console.error("[TabTime] loading activity failed:", error);
 
       return;
     }

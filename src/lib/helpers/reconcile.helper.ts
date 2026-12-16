@@ -76,7 +76,7 @@ export function createRecord(url: string, index: number, now: number): TTabRecor
 
 /**
  * @description
- * Create the record of a tab that was open before Tab Time saw it.
+ * Create the record of a tab that was open before TabTime saw it.
  * A tab cannot be opened after it was last accessed, so that time is the latest it could have opened,
  * and the real age is at least the one shown.
  *
@@ -207,7 +207,7 @@ function reconcileSession(input: TReconcileInput): TReconcileResult {
  *
  * - A record whose tab id and URL both match is kept, since tab ids are reused across sessions.
  * - Restored tabs get new ids, so unmatched tabs take an orphan or a leftover record with the same URL.
- * - Tabs that match nothing were open before Tab Time saw them, and get an estimated record.
+ * - Tabs that match nothing were open before TabTime saw them, and get an estimated record.
  * - Leftover records become orphans, and orphans that can no longer be adopted are dropped.
  *
  * @param input - The live tabs and the stored state

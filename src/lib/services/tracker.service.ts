@@ -70,7 +70,7 @@ function run(name: string, task: () => Promise<void>): void {
     const [error] = await tryCatch(task);
 
     if (error) {
-      console.error(`[Tab Time] ${name} failed:`, error);
+      console.error(`[TabTime] ${name} failed:`, error);
     }
   });
 }
@@ -540,7 +540,7 @@ export function startTracker(): void {
     enqueue(task).then(
       () => sendResponse({ ok: true }),
       (error: unknown) => {
-        console.error(`[Tab Time] ${message.type} failed:`, error);
+        console.error(`[TabTime] ${message.type} failed:`, error);
         sendResponse({ ok: false });
       },
     );

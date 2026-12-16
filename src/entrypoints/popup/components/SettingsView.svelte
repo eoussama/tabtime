@@ -91,7 +91,7 @@
     <div class="flex items-center gap-3">
       <Logo size={40} />
       <div class="min-w-0">
-        <p class="font-semibold">Tab Time</p>
+        <p class="font-semibold">TabTime</p>
         <p class="text-xs text-muted-foreground">{t.version(version)}</p>
       </div>
     </div>

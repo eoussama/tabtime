@@ -1,6 +1,6 @@
 /**
  * @description
- * Languages Tab Time is translated into
+ * Languages TabTime is translated into
  */
 export const LOCALES = ["en", "fr", "ar", "es", "de", "it", "pt-BR"] as const;
 

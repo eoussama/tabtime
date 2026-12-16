@@ -1,8 +1,8 @@
 <p align="center">
-  <img width="100" src="./assets/logo.png" alt="Tab Time logo">
+  <img width="100" src="./assets/logo.png" alt="TabTime logo">
 </p>
 
-<h1 align="center">Tab Time</h1>
+<h1 align="center">TabTime</h1>
 <p align="center">Your browser tabs' history and analytics.</p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 
 ## Description
 
-**Tab Time** is a browser extension for Microsoft Edge, Google Chrome and Mozilla Firefox that tells you how long each of your tabs has been open. It lets you search across them in a keystroke and shows your browsing activity as a year-long heatmap. Everything stays on your device.
+**TabTime** is a browser extension for Microsoft Edge, Google Chrome and Mozilla Firefox that tells you how long each of your tabs has been open. It lets you search across them in a keystroke and shows your browsing activity as a year-long heatmap. Everything stays on your device.
 
 ## Features
 
@@ -49,21 +49,21 @@
 
 ## How ages are measured
 
-Browsers do not tell extensions when a tab was opened, so Tab Time records it the moment a tab is created.
+Browsers do not tell extensions when a tab was opened, so TabTime records it the moment a tab is created.
 
-- Tabs that were already open when Tab Time was installed are dated from the last time you used them, which is the earliest Tab Time can be sure of. Their ages are marked with a `+`, meaning "at least".
-- When the browser restarts, tabs get new identities. Tab Time matches restored tabs back to their records by address and position, so their age carries over.
+- Tabs that were already open when TabTime was installed are dated from the last time you used them, which is the earliest TabTime can be sure of. Their ages are marked with a `+`, meaning "at least".
+- When the browser restarts, tabs get new identities. TabTime matches restored tabs back to their records by address and position, so their age carries over.
 - An **open** is counted when a site loads in a tab, either in a new tab or by navigating from another site. A **visit** is counted when you switch to a tab.
 
 ## Privacy
 
-Tab Time only reads your tabs to measure how long they have been open. All data is kept in the extension's local storage on your device, and none of it is sent anywhere. See the [privacy policy](PRIVACY.md) for details.
+TabTime only reads your tabs to measure how long they have been open. All data is kept in the extension's local storage on your device, and none of it is sent anywhere. See the [privacy policy](PRIVACY.md) for details.
 
 The **Clear activity** button in the Activity view deletes the visit history. Removing the extension deletes everything.
 
 ## Support
 
-Tab Time is free and open source. If you find it useful, you can [support its development](https://to.ouss.es/tip).
+TabTime is free and open source. If you find it useful, you can [support its development](https://to.ouss.es/tip).
 
 ## Installation
 

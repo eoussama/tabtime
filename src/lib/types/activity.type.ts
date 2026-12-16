@@ -28,7 +28,7 @@ export type TDayCounts = {
 
 /**
  * @description
- * Kind of access counted by Tab Time
+ * Kind of access counted by TabTime
  */
 export type TAccessKind = keyof TDayCounts;
 

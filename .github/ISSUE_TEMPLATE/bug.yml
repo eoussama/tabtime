@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report something in Tab Time that does not work as expected.
+description: Report something in TabTime that does not work as expected.
 title: "[Bug]: "
 labels: [bug]
 assignees:
@@ -25,11 +25,11 @@ body:
       placeholder: |
         1. Open a few tabs.
         2. Restart the browser.
-        3. Open the Tab Time popup.
+        3. Open the TabTime popup.
   - type: input
     id: version
     attributes:
-      label: Tab Time version
+      label: TabTime version
       description: Shown on the extensions page of your browser.
       placeholder: ex. 0.1.0
     validations:
@@ -56,7 +56,7 @@ body:
       label: Relevant log output
       description: |
         Errors from the extension console, if any. Open the extensions page, enable developer mode,
-        then inspect the service worker or background page of Tab Time. This will be formatted into code automatically.
+        then inspect the service worker or background page of TabTime. This will be formatted into code automatically.
       render: shell
   - type: checkboxes
     id: terms

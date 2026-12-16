@@ -20,7 +20,7 @@ export const en = {
   viewClosed: "Closed",
   viewActivity: "Activity",
   settings: "Settings",
-  loadFailed: "Tab Time could not read your tabs. Try reopening the popup.",
+  loadFailed: "TabTime could not read your tabs. Try reopening the popup.",
 
   // Dates and durations
   units: UNITS,

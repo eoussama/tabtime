@@ -17,7 +17,7 @@ export const ar: TMessages = {
   viewClosed: "المغلقة",
   viewActivity: "النشاط",
   settings: "الإعدادات",
-  loadFailed: "تعذّر على Tab Time قراءة التبويبات. حاول فتح النافذة من جديد.",
+  loadFailed: "تعذّر على TabTime قراءة التبويبات. حاول فتح النافذة من جديد.",
 
   units: UNITS,
   unitSeparator: " ",

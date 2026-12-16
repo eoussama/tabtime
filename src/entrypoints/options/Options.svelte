@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-  <title>Tab Time · {i18n.t.settings}</title>
+  <title>TabTime · {i18n.t.settings}</title>
 </svelte:head>
 
 <main class="mx-auto flex max-w-xl flex-col py-4">

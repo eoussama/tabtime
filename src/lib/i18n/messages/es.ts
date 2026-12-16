@@ -17,7 +17,7 @@ export const es: TMessages = {
   viewClosed: "Cerradas",
   viewActivity: "Actividad",
   settings: "Ajustes",
-  loadFailed: "Tab Time no pudo leer tus pestañas. Intenta volver a abrir la ventana.",
+  loadFailed: "TabTime no pudo leer tus pestañas. Intenta volver a abrir la ventana.",
 
   units: UNITS,
   unitSeparator: "",

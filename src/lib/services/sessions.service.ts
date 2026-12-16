@@ -34,7 +34,7 @@ function toClosedTab(tab: Browser.tabs.Tab): TClosedTab {
 /**
  * @description
  * Load the tabs and windows closed recently, newest first.
- * Tabs Tab Time tracked come with how long they were open.
+ * Tabs TabTime tracked come with how long they were open.
  *
  * @returns The closed tabs and windows
  */

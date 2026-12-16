@@ -17,7 +17,7 @@ export const de: TMessages = {
   viewClosed: "Geschlossen",
   viewActivity: "Aktivität",
   settings: "Einstellungen",
-  loadFailed: "Tab Time konnte deine Tabs nicht lesen. Öffne das Fenster erneut.",
+  loadFailed: "TabTime konnte deine Tabs nicht lesen. Öffne das Fenster erneut.",
 
   units: UNITS,
   unitSeparator: "",

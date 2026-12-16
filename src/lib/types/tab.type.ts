@@ -4,7 +4,7 @@ import type { TNullable } from "@eoussama/core";
 
 /**
  * @description
- * What Tab Time remembers about an open tab
+ * What TabTime remembers about an open tab
  */
 export type TTabRecord = {
   /**
@@ -27,7 +27,7 @@ export type TTabRecord = {
 
   /**
    * @description
-   * True when the tab was already open before Tab Time saw it, which makes openedAt the latest it could have been opened
+   * True when the tab was already open before TabTime saw it, which makes openedAt the latest it could have been opened
    */
   estimated: boolean;
 

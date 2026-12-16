@@ -17,7 +17,7 @@ export const fr: TMessages = {
   viewClosed: "Fermés",
   viewActivity: "Activité",
   settings: "Paramètres",
-  loadFailed: "Tab Time n'a pas pu lire vos onglets. Essayez de rouvrir la fenêtre.",
+  loadFailed: "TabTime n'a pas pu lire vos onglets. Essayez de rouvrir la fenêtre.",
 
   units: UNITS,
   unitSeparator: "",

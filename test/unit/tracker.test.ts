@@ -107,7 +107,7 @@ describe("startTracker", () => {
     startTracker();
     await settled();
 
-    expect(console.error).toHaveBeenCalledWith("[Tab Time] reconcile failed:", expect.any(Error));
+    expect(console.error).toHaveBeenCalledWith("[TabTime] reconcile failed:", expect.any(Error));
 
     await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 0, openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } } });
     await fakeBrowser.tabs.onActivated.trigger({ tabId: 1, windowId: 1 });
@@ -427,7 +427,7 @@ describe("startTracker", () => {
     await fakeBrowser.tabs.onCreated.trigger(tab(2, "https://b.com/"));
     await settled();
 
-    expect(console.error).toHaveBeenCalledWith("[Tab Time] tab created failed:", expect.any(Error));
+    expect(console.error).toHaveBeenCalledWith("[TabTime] tab created failed:", expect.any(Error));
     expect((await stored()).tabs[2]).toBeDefined();
   });
 });

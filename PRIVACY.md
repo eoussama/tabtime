@@ -1,10 +1,10 @@
 # Privacy Policy
 
-Tab Time is built to keep your browsing data on your device.
+TabTime is built to keep your browsing data on your device.
 
-## What Tab Time stores
+## What TabTime stores
 
-To show how long your tabs have been open and how you browse, Tab Time stores the following in the extension's local storage:
+To show how long your tabs have been open and how you browse, TabTime stores the following in the extension's local storage:
 
 - For each open tab: its address, its position, when it was opened, when you last switched to it, and how many times you did.
 - For each website you open, by host name only (for example `github.com`): how many times you opened it and switched to it, per day, and its icon address.
@@ -13,9 +13,9 @@ To show how long your tabs have been open and how you browse, Tab Time stores th
 - For the tabs of a window you closed, or of the browser when it quit: the same details, until a few minutes after the window is closed or the browser starts again, so restored tabs get their age back.
 - Your settings: the theme, the language, and the view and sort order the popup opens with.
 
-Tab Time does not store page titles, page contents, form data, cookies or anything typed into pages.
+TabTime does not store page titles, page contents, form data, cookies or anything typed into pages.
 
-## What Tab Time does not do
+## What TabTime does not do
 
 - It does not send your data anywhere. The only network activity is the popup showing site icons, which your browser loads from the sites themselves, usually from its cache, without a referrer.
 - It does not use analytics, tracking or advertising.

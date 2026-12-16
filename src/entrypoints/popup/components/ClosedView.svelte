@@ -30,7 +30,7 @@
     const [error, next] = await tryCatch(loadClosed());
 
     if (error) {
-      console.error("[Tab Time] loading closed tabs failed:", error);
+      console.error("[TabTime] loading closed tabs failed:", error);
     }
 
     failed = Boolean(error);

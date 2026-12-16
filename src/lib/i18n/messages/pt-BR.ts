@@ -17,7 +17,7 @@ export const ptBR: TMessages = {
   viewClosed: "Fechadas",
   viewActivity: "Atividade",
   settings: "Configurações",
-  loadFailed: "O Tab Time não conseguiu ler suas abas. Tente abrir a janela de novo.",
+  loadFailed: "O TabTime não conseguiu ler suas abas. Tente abrir a janela de novo.",
 
   units: UNITS,
   unitSeparator: "",

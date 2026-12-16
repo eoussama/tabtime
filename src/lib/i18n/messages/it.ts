@@ -17,7 +17,7 @@ export const it: TMessages = {
   viewClosed: "Chiuse",
   viewActivity: "Attività",
   settings: "Impostazioni",
-  loadFailed: "Tab Time non è riuscito a leggere le tue schede. Prova a riaprire la finestra.",
+  loadFailed: "TabTime non è riuscito a leggere le tue schede. Prova a riaprire la finestra.",
 
   units: UNITS,
   unitSeparator: "",

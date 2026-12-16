@@ -40,7 +40,7 @@
     const [error, next] = await tryCatch(loadSnapshot());
 
     if (error) {
-      console.error("[Tab Time] loading failed:", error);
+      console.error("[TabTime] loading failed:", error);
       failed = true;
 
       return;
