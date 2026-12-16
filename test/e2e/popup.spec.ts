@@ -276,10 +276,31 @@ test("opens a tab's menu on right-click, and shows new tabs while the popup is o
   const popup = await openPopup();
   const row = popup.locator(rows, { hasText: "Page /right" });
 
+  const menu = popup.getByRole("menuitem", { name: "Keep open" });
+  const other = popup.locator(rows, { hasText: "TabTime" }).first();
+
+  // Every right-click keeps the browser's own menu away, which would close the popup.
+  await popup.evaluate(() => {
+    (globalThis as unknown as { allowed: number }).allowed = 0;
+    window.addEventListener("contextmenu", (event) => {
+      (globalThis as unknown as { allowed: number }).allowed += event.defaultPrevented ? 0 : 1;
+    });
+  });
+
   await row.click({ button: "right" });
-  await expect(popup.getByRole("menuitem", { name: "Keep open" })).toBeVisible();
+  await expect(menu).toBeVisible();
+
+  // Right-clicking again, on the same row or another, opens the menu again, on that row.
+  // The menu sits on the end side, so the rows are clicked near their start.
+  await row.click({ button: "right", force: true, position: { x: 40, y: 20 } });
+  await expect(menu).toBeVisible();
+  await other.click({ button: "right", force: true, position: { x: 40, y: 20 } });
+  await expect(menu).toBeVisible();
+  await expect(other).toHaveAttribute("data-active", "true");
+  expect(await popup.evaluate(() => (globalThis as unknown as { allowed: number }).allowed)).toBe(0);
+
   await popup.keyboard.press("Escape");
-  await expect(popup.getByRole("menuitem", { name: "Keep open" })).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
 
   // A tab opened behind the popup shows up without reopening it.
   await openSite(context, "arrived");

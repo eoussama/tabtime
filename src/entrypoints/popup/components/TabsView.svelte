@@ -201,7 +201,37 @@
   }
 
   function onmenu(tab: TTabView, open: boolean): void {
-    menuId = open ? tab.id : null;
+    // A menu closing because another row's opened must not close that one.
+    if (open) {
+      menuId = tab.id;
+    }
+    else if (menuId === tab.id) {
+      menuId = null;
+    }
+  }
+
+  // Right-click opens the menu of the row under the pointer, also while a menu is open. An open menu
+  // turns off pointer events on the page, so the event lands on the page itself and the row is found by position.
+  function oncontextmenu(event: MouseEvent): void {
+    const target = event.target as Element;
+
+    if (target.closest("[data-slot^='dropdown-menu']")) {
+      return;
+    }
+
+    const rows = [...(list?.querySelectorAll<HTMLElement>("li[data-index]") ?? [])];
+    const row = target.closest<HTMLElement>("li[data-index]") ?? rows.find((item) => {
+      const box = item.getBoundingClientRect();
+
+      return event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+    });
+    const index = Number(row?.dataset.index ?? -1);
+    const tab = results[index];
+
+    if (tab) {
+      preview(index);
+      menuId = tab.id;
+    }
   }
 
   async function remindIn(tab: TTabView, delay: number): Promise<void> {
@@ -377,7 +407,7 @@
   });
 </script>
 
-<svelte:window onkeydown={onwindowkeydown} />
+<svelte:window onkeydown={onwindowkeydown} {oncontextmenu} />
 
 {#snippet menu(tab: TTabView)}
   <DropdownMenu.Item onSelect={() => keep(tab)}>
@@ -482,6 +512,7 @@
         onopen={open}
         onclose={close}
         onhover={preview}
+        menuOpen={tab.id === menuId}
         {onmenu}
         {menu}
       />

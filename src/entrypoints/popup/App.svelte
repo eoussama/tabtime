@@ -67,6 +67,13 @@
     }
   }
 
+  // The browser's own menu would close the popup, so it only opens where text can be edited.
+  function oncontextmenu(event: MouseEvent): void {
+    if (!(event.target as Element).closest("input, textarea, [contenteditable='true']")) {
+      event.preventDefault();
+    }
+  }
+
   // The Tabs and Closed views focus their own search; anywhere else, / goes to the Tabs search.
   function onwindowkeydown(event: KeyboardEvent): void {
     if (view !== "tabs" && view !== "closed" && isSearchShortcut(event)) {
@@ -109,7 +116,7 @@
   });
 </script>
 
-<svelte:window onkeydown={onwindowkeydown} />
+<svelte:window onkeydown={onwindowkeydown} oncontextmenucapture={oncontextmenu} />
 
 <Tooltip.Provider delayDuration={350} skipDelayDuration={250}>
   <Tabs.Root bind:value={view} {onValueChange} class="relative h-full gap-0">
