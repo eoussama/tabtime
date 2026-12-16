@@ -69,7 +69,7 @@ jobs:
       run: |
         gh release create "$TAG" \
           --verify-tag \
-          --title "TabTime $VERSION" \
+          --title "v$VERSION" \
           --notes-file release-notes.md \
           ".output/tabtime-$VERSION-edge.zip" \
           ".output/tabtime-$VERSION-chrome.zip" \
