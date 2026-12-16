@@ -124,6 +124,7 @@ export const it: TMessages = {
   closedFilterTabs: "Schede",
   closedFilterWindows: "Finestre",
   closedNoMatch: query => `Nessun elemento chiuso corrisponde a “${query}”.`,
+  hintsLabel: "Suggerimenti per mouse e tastiera",
 
   sectionTabs: "Schede",
   settingForgotten: "Filtro Non visitate",

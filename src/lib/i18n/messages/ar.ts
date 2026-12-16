@@ -212,6 +212,7 @@ export const ar: TMessages = {
   closedFilterTabs: "التبويبات",
   closedFilterWindows: "النوافذ",
   closedNoMatch: query => `لا يوجد عنصر مغلق يطابق «${query}».`,
+  hintsLabel: "تلميحات الفأرة ولوحة المفاتيح",
 
   sectionTabs: "التبويبات",
   settingForgotten: "مرشح «لم تُزر»",

@@ -124,6 +124,7 @@ export const es: TMessages = {
   closedFilterTabs: "Pestañas",
   closedFilterWindows: "Ventanas",
   closedNoMatch: query => `Nada cerrado coincide con “${query}”.`,
+  hintsLabel: "Ayuda de ratón y teclado",
 
   sectionTabs: "Pestañas",
   settingForgotten: "Filtro Sin visitar",

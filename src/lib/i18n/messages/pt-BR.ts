@@ -124,6 +124,7 @@ export const ptBR: TMessages = {
   closedFilterTabs: "Abas",
   closedFilterWindows: "Janelas",
   closedNoMatch: query => `Nada fechado corresponde a “${query}”.`,
+  hintsLabel: "Dicas de mouse e teclado",
 
   sectionTabs: "Abas",
   settingForgotten: "Filtro Sem visita",

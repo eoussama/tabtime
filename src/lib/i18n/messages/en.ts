@@ -135,6 +135,7 @@ export const en = {
   closedFilterTabs: "Tabs",
   closedFilterWindows: "Windows",
   closedNoMatch: (query: string): string => `Nothing closed matches “${query}”.`,
+  hintsLabel: "Mouse and keyboard hints",
 
   // Settings: tabs
   sectionTabs: "Tabs",

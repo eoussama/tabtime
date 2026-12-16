@@ -17,6 +17,7 @@
 
   import { toast } from "../toast.svelte";
   import FilterChips from "./FilterChips.svelte";
+  import Footer from "./Footer.svelte";
   import PageLine, { CHIP, TAG } from "./PageLine.svelte";
   import SearchBox from "./SearchBox.svelte";
 
@@ -194,9 +195,12 @@
     {/each}
   </ul>
 
-  <p class="flex flex-none flex-wrap items-center gap-x-3 gap-y-0.5 border-t px-4 py-2 text-[11px] text-muted-foreground">
-    <span><span class="font-medium text-foreground">{t.hints.click}</span> {t.hints.reopen}</span>
-    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> {t.hints.search}</span>
-    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
-  </p>
 {/if}
+
+<Footer>
+  {#snippet hints()}
+    <span><span class="font-medium">{t.hints.click}</span> <span class="text-muted-foreground">{t.hints.reopen}</span></span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">/</kbd> <span class="text-muted-foreground">{t.hints.search}</span></span>
+    <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> <span class="text-muted-foreground">{t.hints.move}</span></span>
+  {/snippet}
+</Footer>
