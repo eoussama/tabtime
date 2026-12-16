@@ -4,7 +4,7 @@ import dx from "@eoussama/dx";
 
 export default dx({
   svelte: true,
-  ignores: [".output", ".wxt", "coverage", "playwright-report", "test-results"],
+  ignores: [".output", ".wxt", ".stryker-tmp", "coverage", "playwright-report", "reports", "test-results"],
 }, {
   // Tests trade strict typing and documentation for readability.
   files: ["test/**"],

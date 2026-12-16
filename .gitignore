@@ -14,6 +14,8 @@ stats.html
 coverage/
 playwright-report/
 test-results/
+reports/
+.stryker-tmp/
 
 # Logs
 *.log

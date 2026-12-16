@@ -17,6 +17,8 @@ export default defineConfig({
     environment: "happy-dom",
     include: ["test/unit/**/*.test.ts"],
     setupFiles: ["test/unit/setup.ts"],
+    // The first import of the interface libraries can be slow when several test processes start at once, as in mutation testing.
+    testTimeout: 30_000,
     restoreMocks: true,
     unstubGlobals: true,
     server: {

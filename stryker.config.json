@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "mutate": [
+    "src/lib/helpers/**/*.ts",
+    "src/lib/services/**/*.ts",
+    "src/lib/state/**/*.ts",
+    "src/lib/i18n/format.ts",
+    "src/lib/i18n/locales.ts",
+    "src/entrypoints/popup/toast.svelte.ts",
+    "!src/**/*.d.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "incremental": true,
+  "incrementalFile": ".stryker-tmp/incremental.json",
+  "tempDirName": ".stryker-tmp/sandbox",
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "thresholds": { "high": 85, "low": 70, "break": null },
+  "timeoutMS": 10000,
+  "concurrency": 4
+}
