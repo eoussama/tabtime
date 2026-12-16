@@ -1,13 +1,20 @@
 import type { TNullable } from "@eoussama/core";
-import type { TDays, TSite } from "../types/activity.type.ts";
+import type { TDayKey, TDays, TFocus, TSite, TTimeline } from "../types/activity.type.ts";
 import type { TClosedRecord, TOrphan, TTabRecords } from "../types/tab.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
 import { STORAGE_KEYS } from "../constants/tracking.constant.ts";
+import { parseFocus, parseTimeline } from "../helpers/focus.helper.ts";
 
 
+
+/**
+ * @description
+ * Storage writes collected by a task, applied in one call
+ */
+export type TWrites = Record<string, unknown>;
 
 /**
  * @description
@@ -25,7 +32,34 @@ export type TTrackerState = {
 export type TStoredData = TTrackerState & {
   activity: TDays;
   sites: Array<TSite>;
+
+  /**
+   * @description
+   * The timelines kept, keyed by day
+   */
+  timelines: Record<TDayKey, TTimeline>;
 };
+
+/**
+ * @description
+ * What recording a stretch of time needs: the overall activity, the site, and the timelines of the days it covers
+ */
+export type TStretchData = {
+  activity: TDays;
+  site: TNullable<TSite>;
+  timelines: Record<TDayKey, TTimeline>;
+};
+
+/**
+ * @description
+ * Storage key of a day's timeline
+ *
+ * @param day - The day
+ * @returns The storage key
+ */
+export function timelineKey(day: TDayKey): string {
+  return `${STORAGE_KEYS.timelinePrefix}${day}`;
+}
 
 /**
  * @description
@@ -138,11 +172,16 @@ export async function readAll(): Promise<TStoredData> {
     .filter(([key, value]) => key.startsWith(STORAGE_KEYS.sitePrefix) && isObject(value))
     .map(([, value]) => value as TSite);
 
+  const timelines = Object.fromEntries(Object.entries(data)
+    .filter(([key]) => key.startsWith(STORAGE_KEYS.timelinePrefix))
+    .map(([key, value]) => [key.slice(STORAGE_KEYS.timelinePrefix.length), parseTimeline(value)]));
+
   return {
     tabs: readObject<TTabRecords>(data, STORAGE_KEYS.tabs, {}),
     orphans: readObject<Array<TOrphan>>(data, STORAGE_KEYS.orphans, []),
     activity: readObject<TDays>(data, STORAGE_KEYS.activity, {}),
     sites,
+    timelines,
   };
 }
 
@@ -198,4 +237,89 @@ export async function readSession(now: number): Promise<{ startedAt: number; isN
   await area.set({ [STORAGE_KEYS.sessionStartedAt]: now });
 
   return { startedAt: now, isNew: true };
+}
+
+/**
+ * @description
+ * Read what recording a stretch of time on a site needs
+ *
+ * @param host - The site
+ * @param days - The days the stretch covers
+ * @returns The activity, the site, and the timelines of those days
+ */
+export async function readStretchData(host: string, days: ReadonlyArray<TDayKey>): Promise<TStretchData> {
+  const key = siteKey(host);
+  const data = await browser.storage.local.get([STORAGE_KEYS.activity, key, ...days.map(timelineKey)]);
+
+  return {
+    activity: readObject<TDays>(data, STORAGE_KEYS.activity, {}),
+    site: readObject<TNullable<TSite>>(data, key, null),
+    timelines: Object.fromEntries(days.map(day => [day, parseTimeline(data[timelineKey(day)])])),
+  };
+}
+
+/**
+ * @description
+ * Read the timeline of a day
+ *
+ * @param day - The day
+ * @returns The day's stretches, in order
+ */
+export async function readTimeline(day: TDayKey): Promise<TTimeline> {
+  const key = timelineKey(day);
+  const data = await browser.storage.local.get(key);
+
+  return parseTimeline(data[key]);
+}
+
+/**
+ * @description
+ * Read the site in front, as last recorded
+ *
+ * @returns The site in front, or null when none is
+ */
+export async function readFocus(): Promise<TNullable<TFocus>> {
+  const data = await browser.storage.local.get(STORAGE_KEYS.focus);
+
+  return parseFocus(data[STORAGE_KEYS.focus]);
+}
+
+/**
+ * @description
+ * Check whether a daily task already ran today in this browser session, and mark it as run.
+ * Browsers without session storage run it every time.
+ *
+ * @param name - The task name
+ * @param day - Today
+ * @returns True if the task should run now, false if it already ran today
+ */
+export async function claimDaily(name: string, day: TDayKey): Promise<boolean> {
+  const area = (browser.storage as Partial<typeof browser.storage>).session;
+  const key = `daily:${name}`;
+
+  if (!area) {
+    return true;
+  }
+
+  const data = await area.get(key);
+
+  if (data[key] === day) {
+    return false;
+  }
+
+  await area.set({ [key]: day });
+
+  return true;
+}
+
+/**
+ * @description
+ * Read the overall activity, day by day
+ *
+ * @returns The daily counts
+ */
+export async function readDays(): Promise<TDays> {
+  const data = await browser.storage.local.get(STORAGE_KEYS.activity);
+
+  return readObject<TDays>(data, STORAGE_KEYS.activity, {});
 }

@@ -81,3 +81,28 @@ export const ALARMS = {
  * How often tabs are checked for sleep, in minutes
  */
 export const SLEEP_CHECK_MINUTES = 5;
+
+/**
+ * @description
+ * How often the background checks on the site in front and refreshes the toolbar button, in minutes
+ */
+export const TICK_MINUTES = 1;
+
+/**
+ * @description
+ * Longest the background can go without seeing the site in front before the time since is not counted,
+ * in milliseconds. Longer gaps mean the computer slept or the browser quit.
+ */
+export const MAX_SILENCE = 3 * MINUTE;
+
+/**
+ * @description
+ * Stretches of the same site this close together are merged in the timeline, in milliseconds
+ */
+export const STRETCH_MERGE_GAP = 5 * SECOND;
+
+/**
+ * @description
+ * Shortest stretch worth recording, in milliseconds
+ */
+export const MIN_STRETCH = SECOND;

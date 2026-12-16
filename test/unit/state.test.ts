@@ -263,15 +263,19 @@ describe("small modules", () => {
     vi.resetModules();
     vi.doMock("../../src/lib/services/tracker.service.ts", () => ({ startTracker: vi.fn() }));
     vi.doMock("../../src/lib/services/sleep.service.ts", () => ({ startSleep: vi.fn() }));
+    vi.doMock("../../src/lib/services/focus.service.ts", () => ({ startFocus: vi.fn() }));
 
     const { startTracker } = await import("../../src/lib/services/tracker.service.ts");
     const { startSleep } = await import("../../src/lib/services/sleep.service.ts");
+    const { startFocus } = await import("../../src/lib/services/focus.service.ts");
     const background = (await import("../../src/entrypoints/background.ts")).default as unknown as { main: () => void };
 
     background.main();
     expect(startTracker).toHaveBeenCalledTimes(1);
     expect(startSleep).toHaveBeenCalledTimes(1);
+    expect(startFocus).toHaveBeenCalledTimes(1);
     vi.doUnmock("../../src/lib/services/tracker.service.ts");
     vi.doUnmock("../../src/lib/services/sleep.service.ts");
+    vi.doUnmock("../../src/lib/services/focus.service.ts");
   });
 });

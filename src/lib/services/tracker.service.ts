@@ -4,27 +4,22 @@ import type { Browser } from "wxt/browser";
 import type { TAccessKind } from "../types/activity.type.ts";
 import type { TMessage, TMessageResponse, TReopenTab } from "../types/message.type.ts";
 import type { TLiveTab, TOrphan, TTabRecord, TTabRecords } from "../types/tab.type.ts";
-import type { TTrackerState } from "./storage.service.ts";
+import type { TTrackerState, TWrites } from "./storage.service.ts";
 
 import { isDefined, isObject, tryCatch } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
-import { HISTORY_DAYS, STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking.constant.ts";
-import { countDay, countSite, pruneDays, pruneSite } from "../helpers/activity.helper.ts";
+import { STARTUP_GRACE, STORAGE_KEYS } from "../constants/tracking.constant.ts";
+import { countDay, countSite } from "../helpers/activity.helper.ts";
 import { forgetExpired, fromClosed, rememberClosed, takeClosed, toMilliseconds } from "../helpers/closed.helper.ts";
-import { getOldestDayKey, toDayKey } from "../helpers/date.helper.ts";
+import { toDayKey } from "../helpers/date.helper.ts";
 import { createRecord, estimateRecord, fromOrphan, isAdoptable, reconcileTabs, takeOrphan, toOrphan } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isStorableIcon } from "../helpers/url.helper.ts";
 import { enqueue, getSession, resetSession, run } from "./background.service.ts";
-import { readActivity, readAll, readClosed, readSite, readTrackerState, remove, siteKey, write } from "./storage.service.ts";
+import { clearActivity, pruneDaily } from "./history.service.ts";
+import { readActivity, readClosed, readSite, readTrackerState, siteKey, write } from "./storage.service.ts";
 
 
-
-/**
- * @description
- * Storage writes collected by a handler, applied in one call
- */
-type TWrites = Record<string, unknown>;
 
 /**
  * @description
@@ -217,40 +212,8 @@ async function reconcile(): Promise<void> {
   if (isNew) {
     // Restored tabs are new to the browser, which forgot they should not be unloaded.
     await protectKept(Object.fromEntries(Object.entries(result.records).filter(([, record]) => record.kept)));
-    await pruneHistory(now);
+    await pruneDaily(now);
   }
-}
-
-/**
- * @description
- * Drop activity older than the history window, writing only what changed
- *
- * @param now - The current time in milliseconds since the epoch
- * @returns A promise that resolves once old history is dropped
- */
-async function pruneHistory(now: number): Promise<void> {
-  const data = await readAll();
-  const oldest = getOldestDayKey(now, HISTORY_DAYS);
-  const activity = pruneDays(data.activity, oldest);
-  const writes: TWrites = {};
-  const removals: Array<string> = [];
-
-  if (Object.keys(activity).length !== Object.keys(data.activity).length) {
-    writes[STORAGE_KEYS.activity] = activity;
-  }
-
-  for (const site of data.sites) {
-    const pruned = pruneSite(site, oldest);
-
-    if (!pruned) {
-      removals.push(siteKey(site.host));
-    }
-    else if (Object.keys(pruned.days).length !== Object.keys(site.days).length) {
-      writes[siteKey(site.host)] = pruned;
-    }
-  }
-
-  await Promise.all([write(writes), remove(removals)]);
 }
 
 /**
@@ -523,19 +486,6 @@ async function onReplaced(addedTabId: number, removedTabId: number): Promise<voi
   const { [String(removedTabId)]: _, ...tabs } = state.tabs;
 
   await saveTabs({ ...tabs, [String(addedTabId)]: { ...record, url, index: tab?.index ?? record.index } }, now, { host: newSite(url, record.url), kind: "opened", favicon: tab?.favIconUrl });
-}
-
-/**
- * @description
- * Delete the activity history, along with the records of closed tabs.
- * Open tab records are kept, since they describe tabs that are still open.
- *
- * @returns A promise that resolves once the history is deleted
- */
-async function clearActivity(): Promise<void> {
-  const data = await readAll();
-
-  await remove([STORAGE_KEYS.activity, STORAGE_KEYS.closed, ...data.sites.map(site => siteKey(site.host))]);
 }
 
 /**

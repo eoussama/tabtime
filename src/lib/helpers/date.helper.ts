@@ -30,6 +30,19 @@ export function toDayKey(date: Date | number): TDayKey {
 
 /**
  * @description
+ * Get the local midnight a day key stands for
+ *
+ * @param day - The day, as YYYY-MM-DD
+ * @returns The date, at local midnight
+ */
+export function fromDayKey(day: TDayKey): Date {
+  const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
+
+  return new Date(year, month - 1, date);
+}
+
+/**
+ * @description
  * Get the local midnight of a date shifted by a number of days.
  * Works on calendar days, so daylight saving changes do not shift the result.
  *

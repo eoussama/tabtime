@@ -16,7 +16,7 @@ export default defineConfig({
     description: "__MSG_extDescription__",
     default_locale: "en",
     homepage_url: "https://github.com/eoussama/tabtime",
-    permissions: ["tabs", "storage", "sessions", "alarms"],
+    permissions: ["tabs", "storage", "sessions", "alarms", "idle"],
     action: {
       default_title: "TabTime",
     },
