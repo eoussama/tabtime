@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+    - "v[0-9]*"
+    - "[0-9]*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    env:
+      TAG: ${{ github.ref_name }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v7
+
+    - name: Setup PNPM
+      uses: pnpm/action-setup@v6
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install Dependencies
+      run: pnpm install --frozen-lockfile
+
+    # The tag names the version, with or without a leading v, and must match package.json.
+    - name: Check Version
+      run: |
+        version="${TAG#v}"
+        package="$(node -p "require('./package.json').version")"
+        if [ "$version" != "$package" ]; then
+          echo "::error::The tag $TAG doesn't match the version in package.json ($package)."
+          exit 1
+        fi
+        echo "VERSION=$version" >> "$GITHUB_ENV"
+
+    # The release notes are this version's section of the changelog, without its heading.
+    - name: Read Changelog
+      run: |
+        awk -v heading="## $VERSION" '
+          $0 == heading { found = 1; next }
+          found && /^## / { exit }
+          found { print }
+        ' CHANGELOG.md > release-notes.md
+        if ! grep -q '[^[:space:]]' release-notes.md; then
+          echo "::error::CHANGELOG.md has no section for $VERSION."
+          exit 1
+        fi
+
+    - name: Build and Package
+      run: pnpm zip:all
+
+    - name: Publish Release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "$TAG" \
+          --verify-tag \
+          --title "TabTime $VERSION" \
+          --notes-file release-notes.md \
+          ".output/tabtime-$VERSION-edge.zip" \
+          ".output/tabtime-$VERSION-chrome.zip" \
+          ".output/tabtime-$VERSION-firefox.zip" \
+          ".output/tabtime-$VERSION-sources.zip"
