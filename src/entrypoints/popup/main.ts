@@ -12,6 +12,5 @@ const target = document.getElementById("app");
 
 invariant(target, "The popup root element is missing");
 
-// Theme and language go on the page before the first render.
-initSettings();
-mount(App, { target });
+// The saved settings load before the first render, so the page opens with them.
+void initSettings().then(() => mount(App, { target }));

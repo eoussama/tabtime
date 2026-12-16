@@ -6,7 +6,7 @@ import { describe, it } from "vitest";
 import { DAY, HOUR, MINUTE, SECOND } from "../../src/lib/constants/time.constant.ts";
 import { countSite, pruneSite } from "../../src/lib/helpers/activity.helper.ts";
 import { addDays, getOldestDayKey, toDayKey } from "../../src/lib/helpers/date.helper.ts";
-import { formatDuration, getAgeLevel } from "../../src/lib/helpers/duration.helper.ts";
+import { formatCompact, formatDuration, getAgeLevel } from "../../src/lib/helpers/duration.helper.ts";
 import { buildHeatmap } from "../../src/lib/helpers/heatmap.helper.ts";
 import { createQueue } from "../../src/lib/helpers/queue.helper.ts";
 import { median, searchTabs } from "../../src/lib/helpers/search.helper.ts";
@@ -16,6 +16,17 @@ import { unitsOf } from "./fakes.ts";
 
 
 const en = unitsOf("en");
+
+describe("formatCompact", () => {
+  it("keeps only the largest unit", () => {
+    assert.equal(formatCompact(42 * SECOND, en), "0m");
+    assert.equal(formatCompact(12 * MINUTE, en), "12m");
+    assert.equal(formatCompact(3 * HOUR + 50 * MINUTE, en), "3h");
+    assert.equal(formatCompact(45 * DAY, en), "45d");
+    assert.equal(formatCompact(800 * DAY, en), "2y");
+    assert.equal(formatCompact(Number.NaN, en), "0m");
+  });
+});
 
 describe("formatDuration", () => {
   it("uses at most two units", () => {

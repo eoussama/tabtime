@@ -57,5 +57,10 @@ export const STORAGE_KEYS = {
   closed: "closed",
   activity: "activity",
   sitePrefix: "site:",
+  timelinePrefix: "timeline:",
   sessionStartedAt: "sessionStartedAt",
+  settings: "settings",
+  limits: "limits",
+  limitsReached: "limitsReached",
+  focus: "focus",
 } as const;

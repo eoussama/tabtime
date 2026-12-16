@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { TLanguageSetting } from "@/lib/i18n/locales";
-  import type { TThemeSetting } from "@/lib/state/settings.svelte";
+  import type { TThemeSetting } from "@/lib/types/settings.type";
 
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import HeartIcon from "@lucide/svelte/icons/heart";

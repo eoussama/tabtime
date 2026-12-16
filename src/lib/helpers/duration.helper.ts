@@ -60,6 +60,35 @@ export function formatDuration(ms: number, unit: TUnitFormatter): string {
 
 /**
  * @description
+ * Format a duration in its largest unit only, short enough for the toolbar button
+ *
+ * @example
+ * formatCompact(3 * HOUR + 12 * MINUTE, unit); // "3h"
+ *
+ * @param ms - The duration in milliseconds
+ * @param unit - Formats a value with its unit
+ * @returns The formatted duration
+ */
+export function formatCompact(ms: number, unit: TUnitFormatter): string {
+  const value = Number.isFinite(ms) ? Math.max(0, ms) : 0;
+
+  if (value < HOUR) {
+    return unit(Math.floor(value / MINUTE), "m");
+  }
+
+  if (value < DAY) {
+    return unit(Math.floor(value / HOUR), "h");
+  }
+
+  if (value < YEAR) {
+    return unit(Math.floor(value / DAY), "d");
+  }
+
+  return unit(Math.floor(value / YEAR), "y");
+}
+
+/**
+ * @description
  * Classify a duration, used to color ages
  *
  * @param ms - The duration in milliseconds
