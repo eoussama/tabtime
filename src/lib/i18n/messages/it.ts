@@ -216,6 +216,12 @@ export const it: TMessages = {
   settingTimelineHint: "Il dettaglio di ogni giorno e di Quando navighi.",
   settingWeekStart: "Le settimane iniziano di",
   weekAuto: day => `Secondo la lingua (${day})`,
+  sectionShortcuts: "Scorciatoie da tastiera",
+  shortcutOpen: "Apri TabTime",
+  shortcutPrevious: "Torna alla scheda precedente",
+  shortcutNone: "Non impostata",
+  shortcutsChange: "Cambia scorciatoie",
+  shortcutsHint: "Il browser decide quali tasti sono liberi, quindi potresti dover impostare una scorciatoia a mano.",
 
   appearance: "Aspetto",
   theme: "Tema",

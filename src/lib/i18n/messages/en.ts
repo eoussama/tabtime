@@ -234,6 +234,13 @@ export const en = {
   settingTimelineHint: "The detail behind each day and When you browse.",
   settingWeekStart: "Weeks start on",
   weekAuto: (day: string): string => `Language default (${day})`,
+  // Keyboard shortcuts
+  sectionShortcuts: "Keyboard shortcuts",
+  shortcutOpen: "Open TabTime",
+  shortcutPrevious: "Switch to the previous tab",
+  shortcutNone: "Not set",
+  shortcutsChange: "Change shortcuts",
+  shortcutsHint: "Your browser decides which keys are free, so a shortcut may need setting by hand.",
 
   // Settings
   appearance: "Appearance",

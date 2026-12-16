@@ -216,6 +216,12 @@ export const es: TMessages = {
   settingTimelineHint: "El detalle de cada día y de Cuándo navegas.",
   settingWeekStart: "Las semanas empiezan el",
   weekAuto: day => `Según el idioma (${day})`,
+  sectionShortcuts: "Atajos de teclado",
+  shortcutOpen: "Abrir TabTime",
+  shortcutPrevious: "Volver a la pestaña anterior",
+  shortcutNone: "Sin asignar",
+  shortcutsChange: "Cambiar atajos",
+  shortcutsHint: "Tu navegador decide qué teclas están libres, así que quizá tengas que asignar un atajo a mano.",
 
   appearance: "Apariencia",
   theme: "Tema",

@@ -216,6 +216,12 @@ export const de: TMessages = {
   settingTimelineHint: "Die Details zu jedem Tag und zu Wann du surfst.",
   settingWeekStart: "Wochen beginnen am",
   weekAuto: day => `Nach Sprache (${day})`,
+  sectionShortcuts: "Tastenkürzel",
+  shortcutOpen: "TabTime öffnen",
+  shortcutPrevious: "Zum vorherigen Tab wechseln",
+  shortcutNone: "Nicht festgelegt",
+  shortcutsChange: "Tastenkürzel ändern",
+  shortcutsHint: "Dein Browser entscheidet, welche Tasten frei sind, daher musst du ein Kürzel eventuell selbst festlegen.",
 
   appearance: "Darstellung",
   theme: "Design",

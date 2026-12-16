@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "Your browser tabs' history and analytics.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "Switch to the previous tab",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

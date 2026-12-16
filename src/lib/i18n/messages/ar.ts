@@ -310,6 +310,12 @@ export const ar: TMessages = {
   settingTimelineHint: "التفاصيل خلف كل يوم و«متى تتصفح».",
   settingWeekStart: "يبدأ الأسبوع يوم",
   weekAuto: day => `حسب اللغة (${day})`,
+  sectionShortcuts: "اختصارات لوحة المفاتيح",
+  shortcutOpen: "فتح TabTime",
+  shortcutPrevious: "الانتقال إلى التبويب السابق",
+  shortcutNone: "غير محدد",
+  shortcutsChange: "تغيير الاختصارات",
+  shortcutsHint: "يحدد متصفحك المفاتيح المتاحة، لذا قد تحتاج إلى تعيين اختصار يدويًا.",
 
   appearance: "المظهر",
   theme: "السمة",

@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "La cronologia e le statistiche delle schede del tuo browser.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "Torna alla scheda precedente",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

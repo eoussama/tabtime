@@ -10,7 +10,7 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss()],
   }),
-  manifest: ({ browser }) => ({
+  manifest: ({ browser, manifestVersion }) => ({
     name: "__MSG_extName__",
     short_name: "__MSG_extName__",
     description: "__MSG_extDescription__",
@@ -19,6 +19,16 @@ export default defineConfig({
     permissions: ["tabs", "storage", "sessions", "alarms", "idle", "notifications"],
     action: {
       default_title: "TabTime",
+    },
+    commands: {
+      // Manifest V2, which Firefox builds use, names the popup shortcut after the browser action.
+      [manifestVersion === 2 ? "_execute_browser_action" : "_execute_action"]: {
+        suggested_key: { default: "Alt+Shift+Y" },
+      },
+      "previous-tab": {
+        suggested_key: { default: "Alt+Q" },
+        description: "__MSG_cmdPreviousTab__",
+      },
     },
     ...(browser === "firefox" && {
       browser_specific_settings: {

@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "L'historique et les statistiques des onglets de votre navigateur.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "Revenir à l'onglet précédent",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

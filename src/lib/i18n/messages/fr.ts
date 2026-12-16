@@ -216,6 +216,12 @@ export const fr: TMessages = {
   settingTimelineHint: "Le détail derrière chaque jour et Quand vous naviguez.",
   settingWeekStart: "Les semaines commencent le",
   weekAuto: day => `Selon la langue (${day})`,
+  sectionShortcuts: "Raccourcis clavier",
+  shortcutOpen: "Ouvrir TabTime",
+  shortcutPrevious: "Revenir à l'onglet précédent",
+  shortcutNone: "Non défini",
+  shortcutsChange: "Modifier les raccourcis",
+  shortcutsHint: "Votre navigateur décide quelles touches sont libres, un raccourci peut donc devoir être défini à la main.",
 
   appearance: "Apparence",
   theme: "Thème",

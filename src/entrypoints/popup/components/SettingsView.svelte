@@ -21,6 +21,7 @@
   import { resolveWeekStart } from "@/lib/helpers/settings.helper";
   import { getDateFormat } from "@/lib/i18n/format";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
+  import { COMMANDS, loadShortcuts, openShortcutSettings } from "@/lib/services/commands.service";
   import { readLimits, writeLimit } from "@/lib/services/settings.service";
   import { watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
@@ -60,6 +61,7 @@
   ]);
 
   let limits = $state.raw<TLimits>({});
+  let shortcuts = $state.raw<Array<{ name: string; keys: string }>>([]);
 
   // Weekday names, from a week of January 2026 that starts on Sunday the 4th.
   const weekdayName = (day: number): string => getDateFormat(i18n.locale, { weekday: "long" }).format(new Date(2026, 0, 4 + day));
@@ -77,7 +79,13 @@
     return values.map(value => ({ value, label: fmt.span(value) }));
   }
 
+  function shortcutLabel(name: string): string {
+    return name === COMMANDS.previousTab ? t.shortcutPrevious : t.shortcutOpen;
+  }
+
   onMount(() => {
+    void tryCatch(loadShortcuts()).then(([, next]) => (shortcuts = next ?? []));
+
     const load = async (): Promise<void> => {
       const [, next] = await tryCatch(readLimits());
 
@@ -230,6 +238,28 @@
         {/each}
       </ul>
     {/if}
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title" class="py-1 text-sm font-medium">{t.sectionShortcuts}</h2>
+
+    <ul class="m-0 list-none p-0">
+      {#each shortcuts as shortcut (shortcut.name)}
+        <li class="flex items-center justify-between gap-3 py-1.5">
+          <span>{shortcutLabel(shortcut.name)}</span>
+          {#if shortcut.keys}
+            <kbd class="rounded border bg-muted px-1.5 font-sans text-xs leading-5" dir="ltr">{shortcut.keys}</kbd>
+          {:else}
+            <span class="text-xs text-muted-foreground">{t.shortcutNone}</span>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+
+    <div class="flex items-center justify-between gap-3 py-2">
+      <p class="text-xs text-muted-foreground">{t.shortcutsHint}</p>
+      <Button variant="outline" size="sm" class="flex-none" onclick={() => void openShortcutSettings()}>{t.shortcutsChange}</Button>
+    </div>
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">

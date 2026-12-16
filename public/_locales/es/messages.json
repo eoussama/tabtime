@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "El historial y las estadísticas de las pestañas de tu navegador.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "Volver a la pestaña anterior",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

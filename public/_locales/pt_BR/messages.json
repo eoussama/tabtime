@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "O histórico e as estatísticas das abas do seu navegador.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "Voltar para a aba anterior",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

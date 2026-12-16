@@ -6,5 +6,9 @@
   "extDescription": {
     "message": "سجل تبويبات متصفحك وإحصاءاتها.",
     "description": "Description of the extension in the browser and store listings."
+  },
+  "cmdPreviousTab": {
+    "message": "الانتقال إلى التبويب السابق",
+    "description": "Keyboard shortcut that switches to the tab used before the current one."
   }
 }

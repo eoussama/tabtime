@@ -216,6 +216,12 @@ export const ptBR: TMessages = {
   settingTimelineHint: "O detalhe de cada dia e de Quando você navega.",
   settingWeekStart: "As semanas começam no",
   weekAuto: day => `Conforme o idioma (${day})`,
+  sectionShortcuts: "Atalhos de teclado",
+  shortcutOpen: "Abrir o TabTime",
+  shortcutPrevious: "Voltar para a aba anterior",
+  shortcutNone: "Não definido",
+  shortcutsChange: "Alterar atalhos",
+  shortcutsHint: "Seu navegador decide quais teclas estão livres, então talvez seja preciso definir um atalho à mão.",
 
   appearance: "Aparência",
   theme: "Tema",
