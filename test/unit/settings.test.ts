@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
+import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { DEFAULT_SETTINGS } from "../../src/lib/constants/settings.constant.ts";
 import { HOUR, MINUTE } from "../../src/lib/constants/time.constant.ts";
@@ -116,6 +117,25 @@ describe("settings service", () => {
 
     stop();
     await writeSettings(DEFAULT_SETTINGS);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("settings service details", () => {
+  it("removes a limit from storage, rather than storing nothing for it", async () => {
+    await writeLimit("a.com", HOUR);
+    await writeLimit("b.com", HOUR);
+    await writeLimit("a.com", null);
+    expect((await browser.storage.local.get("limits")).limits).toEqual({ "b.com": HOUR });
+  });
+
+  it("only follows changes in local storage", async () => {
+    const callback = vi.fn();
+
+    watchSettings(callback);
+    await fakeBrowser.storage.onChanged.trigger({ settings: { newValue: { badge: "off" } } } as never, "session");
+    expect(callback).not.toHaveBeenCalled();
+    await fakeBrowser.storage.onChanged.trigger({ settings: { newValue: { badge: "off" } } } as never, "local");
     expect(callback).toHaveBeenCalledTimes(1);
   });
 });

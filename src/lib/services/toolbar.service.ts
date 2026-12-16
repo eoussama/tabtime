@@ -94,11 +94,13 @@ async function refreshNow(): Promise<void> {
  * Keep the toolbar button up to date. Listeners are registered synchronously.
  */
 export function startToolbar(): void {
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   const refresh = (): void => run("toolbar", refreshNow);
 
   onFocus(refreshToolbar);
 
   // White text reads on both badge colors. Older browsers keep their own color.
+  // Stryker disable next-line OptionalChaining: a browser without it throws inside tryCatch, with the same result
   void tryCatch(async () => getAction().setBadgeTextColor?.({ color: "#ffffff" }));
 
   browser.tabs.onCreated.addListener(refresh);

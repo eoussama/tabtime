@@ -84,13 +84,16 @@ export async function scheduleSleep(settings: TSettings): Promise<void> {
 export function startSleep(): void {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARMS.sleep) {
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("sleep tabs", sleepOldTabs);
     }
   });
 
   watchSettings((settings) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("schedule sleep", async () => scheduleSleep(settings));
   });
 
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   run("schedule sleep", async () => scheduleSleep(await getSettings()));
 }

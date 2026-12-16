@@ -97,3 +97,28 @@ describe("scheduleSleep", () => {
     expect(discard).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("sleep details", () => {
+  it("puts a tab to sleep exactly when it has gone unvisited for the set time", () => {
+    const at = (age: number) => tab(1, "https://a.com/", { lastAccessed: NOW - age });
+
+    expect(shouldSleep(at(HOUR), {}, settings, NOW)).toBe(true);
+    expect(shouldSleep(at(HOUR - 1), {}, settings, NOW)).toBe(false);
+  });
+
+  it("schedules its check as soon as it starts, and answers only its own alarm", async () => {
+    forgetSettings();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await writeSettings(settings);
+    startSleep();
+    await settled();
+    expect(await browser.alarms.get("sleep")).toBeDefined();
+
+    const discard = vi.spyOn(browser.tabs, "discard").mockResolvedValue(undefined as never);
+
+    vi.spyOn(browser.tabs, "query").mockResolvedValue([tab(1, "https://a.com/", { lastAccessed: 1 })] as never);
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "other" } as never);
+    await settled();
+    expect(discard).not.toHaveBeenCalled();
+  });
+});

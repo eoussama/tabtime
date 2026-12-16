@@ -31,11 +31,8 @@ function parseUrl(url: string): TNullable<URL> {
  * @returns The site host, or null when the page is not a website
  */
 export function getSiteHost(url: TUnsafe<string>): TNullable<string> {
-  if (!url) {
-    return null;
-  }
-
-  const parsed = parseUrl(url);
+  // A missing address cannot be parsed, so it is no site either.
+  const parsed = parseUrl(url as string);
 
   if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
     return null;
@@ -75,7 +72,7 @@ export function getDisplayUrl(url: string): string {
   }
 
   if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-    const path = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/$/, "");
+    const path = parsed.pathname.replace(/\/$/, "");
 
     return `${parsed.hostname.replace(/^www\./, "")}${path}`;
   }
@@ -89,7 +86,7 @@ export function getDisplayUrl(url: string): string {
   }
 
   // Browser pages (about:blank, edge://settings/…) read best as they are.
-  return url.replace(/[?#].*$/, "").replace(/\/$/, "");
+  return url.replace(/[?#].*/, "").replace(/\/$/, "");
 }
 
 /**

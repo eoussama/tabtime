@@ -236,6 +236,7 @@ async function onCreated(tab: Browser.tabs.Tab): Promise<void> {
   const key = String(live.id);
   const state = await readTrackerState();
 
+  // Stryker disable next-line StringLiteral: an address nothing matches finds no orphan, as an empty one does
   if (state.tabs[key] || await adoptOrphan(state, key, tab, live.url || live.pendingUrl || "", live.index, now)) {
     return;
   }
@@ -339,6 +340,7 @@ async function onActivated(tabId: number): Promise<void> {
 async function onRemoved(tabId: number, isWindowClosing: boolean): Promise<void> {
   const now = Date.now();
   const key = String(tabId);
+  // Stryker disable next-line ArrayDeclaration: the closed records are only used when a tab closes on its own
   const [state, closed] = await Promise.all([readTrackerState(), isWindowClosing ? [] : readClosed()]);
   const record = state.tabs[key];
 
@@ -541,10 +543,9 @@ function isMessage(value: unknown): value is TMessage {
 
     case "import-data":
       return parseBackupData(value.data) !== null;
-
-    default:
-      return false;
   }
+
+  return false;
 }
 
 /**
@@ -580,9 +581,11 @@ function handlerOf(message: TMessage): () => Promise<void> {
  */
 export function startTracker(): void {
   resetSession();
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   run("reconcile", reconcile);
 
   browser.tabs.onCreated.addListener((tab) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("tab created", () => onCreated(tab));
   });
 
@@ -590,25 +593,31 @@ export function startTracker(): void {
     if (isDefined(info.url)) {
       const url = info.url;
 
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("tab navigated", () => onUrlChanged(tabId, url, tab));
     }
 
+    // Stryker disable next-line ConditionalExpression: a missing icon is turned down by the handler, so the check only saves a queued task
     if (isDefined(info.favIconUrl)) {
       const favicon = info.favIconUrl;
 
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("favicon changed", () => onFaviconChanged(favicon, tab));
     }
   });
 
   browser.tabs.onActivated.addListener((info) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("tab activated", () => onActivated(info.tabId));
   });
 
   browser.tabs.onRemoved.addListener((tabId, info) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("tab removed", () => onRemoved(tabId, info.isWindowClosing));
   });
 
   browser.tabs.onReplaced.addListener((addedTabId, removedTabId) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("tab replaced", () => onReplaced(addedTabId, removedTabId));
   });
 

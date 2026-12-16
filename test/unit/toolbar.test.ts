@@ -133,3 +133,40 @@ describe("toolbar service", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("toolbar service details", () => {
+  beforeEach(() => {
+    forgetSettings();
+  });
+
+  it("uses the browser's language, shows the tab's record, colors the warning and leaves other tabs alone", async () => {
+    vi.spyOn(browser.i18n, "getUILanguage").mockReturnValue("fr");
+    vi.spyOn(browser.tabs, "query").mockResolvedValue([tab(1, "https://a.com/", { active: true }), tab(2, "https://b.com/")] as never);
+    await browser.storage.local.set({ tabs: { 1: tabRecord("https://a.com/", { openedAt: Date.now() - HOUR }) } });
+    await writeLimit("a.com", MINUTE);
+
+    await refreshToolbar({ tabId: 1, windowId: 1, host: "a.com", startedAt: Date.now() - 2 * MINUTE, seenAt: Date.now() }, Date.now());
+
+    expect(await browser.action.getTitle({ tabId: 1 })).toContain("Ouvert depuis 1h");
+    expect(await browser.action.getBadgeBackgroundColor({ tabId: 1 })).toEqual([217, 119, 6, 255]);
+    expect(await browser.action.getBadgeText({ tabId: 2 })).toBe("");
+    expect(await browser.action.getTitle({ tabId: 2 })).not.toContain("TabTime");
+
+    await writeLimit("a.com", null);
+    await refreshToolbar(null, Date.now());
+    expect(await browser.action.getBadgeBackgroundColor({ tabId: 1 })).toEqual([71, 85, 105, 255]);
+  });
+
+  it("refreshes when a page finishes loading in the active tab, not while it loads", async () => {
+    const query = vi.spyOn(browser.tabs, "query").mockResolvedValue([] as never);
+
+    startToolbar();
+    await fakeBrowser.tabs.onUpdated.trigger(1, { status: "loading" }, tab(1, "", { active: true }));
+    await settled();
+    expect(query).not.toHaveBeenCalled();
+
+    await fakeBrowser.tabs.onUpdated.trigger(1, { status: "complete" }, tab(1, "", { active: true }));
+    await settled();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+});

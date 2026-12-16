@@ -1,15 +1,15 @@
 import type { TClosedRecord } from "../../src/lib/types/tab.type.ts";
 
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CLOSED_LIMIT, CLOSED_TTL } from "../../src/lib/constants/tracking.constant.ts";
 import { rememberClosed, takeClosed, toMilliseconds } from "../../src/lib/helpers/closed.helper.ts";
 import { formatMoment } from "../../src/lib/helpers/date.helper.ts";
 import { formatCompact, formatDuration } from "../../src/lib/helpers/duration.helper.ts";
 import { CATALOGS } from "../../src/lib/i18n/catalogs.ts";
-import { describeRank, formatUnit, plural } from "../../src/lib/i18n/format.ts";
-import { getDirection, LOCALES, matchLocale, resolveLocale } from "../../src/lib/i18n/locales.ts";
+import { describeRank, formatChange, formatNumber, formatUnit, getDateFormat, plural } from "../../src/lib/i18n/format.ts";
+import { getDirection, LANGUAGE_NAMES, LOCALES, matchLocale, resolveLocale } from "../../src/lib/i18n/locales.ts";
 import { en } from "../../src/lib/i18n/messages/en.ts";
 import { unitsOf } from "./fakes.ts";
 
@@ -207,5 +207,51 @@ describe("closed tabs", () => {
   it("reads close times in seconds or milliseconds", () => {
     assert.equal(toMilliseconds(1_797_000_000), 1_797_000_000_000);
     assert.equal(toMilliseconds(1_797_000_000_000), 1_797_000_000_000);
+  });
+});
+
+describe("formatting details", () => {
+  it("keeps one format per language and options", () => {
+    expect(getDateFormat("sw", { month: "short" })).toBe(getDateFormat("sw", { month: "short" }));
+    expect(getDateFormat("sw", { month: "short" })).not.toBe(getDateFormat("sw", { month: "long" }));
+  });
+
+  it("builds each number and plural format once per language", () => {
+    const numbers = vi.spyOn(Intl, "NumberFormat");
+    const rules = vi.spyOn(Intl, "PluralRules");
+
+    formatNumber("sw", 1);
+    formatNumber("sw", 2);
+    plural("sw", 1, { one: "#", other: "#" });
+    plural("sw", 2, { one: "#", other: "#" });
+    formatChange("sw", 5);
+    formatChange("sw", 6);
+    expect(numbers).toHaveBeenCalledTimes(2);
+    expect(rules).toHaveBeenCalledTimes(1);
+    numbers.mockRestore();
+    rules.mockRestore();
+  });
+
+  it("writes a change in percent with its sign, in each language", () => {
+    assert.equal(formatChange("en", 25), "+25%");
+    assert.equal(formatChange("en", -25), "-25%");
+    assert.equal(formatChange("en", 0), "0%");
+    assert.equal(formatChange("de", 25), "+25\u00A0%");
+    assert.equal(formatChange("en", 25), "+25%");
+  });
+
+  it("writes the change in percent on a fresh format, whatever was formatted before", async () => {
+    vi.resetModules();
+
+    const fresh = await import("../../src/lib/i18n/format.ts");
+
+    assert.equal(fresh.formatChange("en", 25), "+25%");
+  });
+
+  it("names every language in itself", () => {
+    assert.deepEqual(LANGUAGE_NAMES, { "en": "English", "fr": "Français", "ar": "العربية", "es": "Español", "de": "Deutsch", "it": "Italiano", "pt-BR": "Português (Brasil)" });
+    assert.equal(matchLocale(["PT-br"]), "pt-BR");
+    assert.equal(matchLocale(["pt"]), "pt-BR");
+    assert.equal(matchLocale(["xx", "FR-ca"]), "fr");
   });
 });

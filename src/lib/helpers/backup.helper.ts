@@ -1,4 +1,4 @@
-import type { TNullable } from "@eoussama/core";
+import type { TNullable, TUnsafe } from "@eoussama/core";
 
 import type { TDayCounts, TDayKey, TDays, TSite, TTimeline } from "../types/activity.type.ts";
 import type { TLimits, TSettings } from "../types/settings.type.ts";
@@ -54,7 +54,7 @@ const HOST = /^[\w.:[\]-]{1,253}$/;
  * @returns True if the value is a count, false otherwise
  */
 function isCount(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  return Number.isSafeInteger(value) && (value as number) >= 0;
 }
 
 /**
@@ -111,12 +111,13 @@ export function parseSite(value: unknown): TNullable<TSite> {
     return null;
   }
 
+  const icon = value.favicon as TUnsafe<string>;
   const site: TSite = {
     host: value.host,
     opened: value.opened,
     visits: value.visits,
     lastSeenAt: value.lastSeenAt,
-    favicon: typeof value.favicon === "string" && isStorableIcon(value.favicon) ? value.favicon : null,
+    favicon: isStorableIcon(icon) ? icon : null,
     days: parseDays(value.days),
   };
 
@@ -162,9 +163,10 @@ export function parseBackupData(value: unknown): TNullable<TBackupData> {
  * @returns The data, or null when the file is not a TabTime backup this version can read
  */
 export function parseBackup(text: string): TNullable<TBackupData> {
-  const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+  // A file that is not JSON leaves no value, so it fails the object check below.
+  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
-  if (error || !isObject(value) || value.app !== "tabtime" || value.format !== BACKUP_FORMAT) {
+  if (!isObject(value) || value.app !== "tabtime" || value.format !== BACKUP_FORMAT) {
     return null;
   }
 

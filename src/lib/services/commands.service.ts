@@ -69,6 +69,7 @@ export async function switchToPrevious(): Promise<void> {
 export function startCommands(): void {
   browser.commands.onCommand.addListener((command) => {
     if (command === COMMANDS.previousTab) {
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("previous tab", switchToPrevious);
     }
   });

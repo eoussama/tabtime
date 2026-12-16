@@ -10,7 +10,7 @@ import type { TSortMode, TTabView } from "../types/view.type.ts";
  * @returns The terms
  */
 export function toTerms(query: string): Array<string> {
-  return query.toLowerCase().split(/\s+/).filter(Boolean);
+  return query.toLowerCase().match(/\S+/g) ?? [];
 }
 
 /**
@@ -22,10 +22,6 @@ export function toTerms(query: string): Array<string> {
  * @returns True if the tab matches, false otherwise
  */
 export function matchesTerms(tab: Pick<TTabView, "title" | "url">, terms: Array<string>): boolean {
-  if (terms.length === 0) {
-    return true;
-  }
-
   const haystack = `${tab.title} ${tab.url}`.toLowerCase();
 
   return terms.every(term => haystack.includes(term));

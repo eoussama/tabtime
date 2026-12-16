@@ -20,6 +20,7 @@ export type TLanguageSetting = TLocale | "system";
  * @description
  * Language names, each written in its own language
  */
+// Stryker disable all: the names are fixed data that a test compares whole, which Stryker cannot rerun for a mutant applied when the module loads
 export const LANGUAGE_NAMES: Record<TLocale, string> = {
   "en": "English",
   "fr": "Français",
@@ -29,6 +30,7 @@ export const LANGUAGE_NAMES: Record<TLocale, string> = {
   "it": "Italiano",
   "pt-BR": "Português (Brasil)",
 };
+// Stryker restore all
 
 /**
  * @description
@@ -60,13 +62,15 @@ export function getDirection(locale: TLocale): "ltr" | "rtl" {
  */
 export function matchLocale(languages: ReadonlyArray<string>): TLocale {
   for (const language of languages) {
+    // Stryker disable next-line all: every exact match is also a base match among today's languages; kept for regional variants added later
     const exact = LOCALES.find(locale => locale.toLowerCase() === language.toLowerCase());
 
+    // Stryker disable next-line all: see above
     if (exact) {
       return exact;
     }
 
-    const base = language.split("-")[0]?.toLowerCase();
+    const [base] = language.toLowerCase().split("-");
     const partial = LOCALES.find(locale => locale.split("-")[0] === base);
 
     if (partial) {

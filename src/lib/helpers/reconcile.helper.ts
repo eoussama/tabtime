@@ -85,7 +85,8 @@ export function createRecord(url: string, index: number, now: number): TTabRecor
  * @returns The estimated record
  */
 export function estimateRecord(tab: TLiveTab, now: number): TTabRecord {
-  const lastAccessed = tab.lastAccessed && tab.lastAccessed > 0 ? Math.floor(Math.min(tab.lastAccessed, now)) : null;
+  const accessed = tab.lastAccessed ?? 0;
+  const lastAccessed = accessed > 0 ? Math.floor(Math.min(accessed, now)) : null;
 
   return {
     url: tab.url,
@@ -244,6 +245,7 @@ export function reconcileTabs(input: TReconcileInput): TReconcileResult {
   let pool = [...leftovers, ...orphans.filter(orphan => isAdoptable(orphan, now, sessionStartedAt))];
 
   for (const tab of unmatched) {
+    // Stryker disable next-line StringLiteral: an address nothing matches finds no orphan, as an empty one does
     const taken = takeOrphan(pool, tab.url || tab.pendingUrl || "", tab.index);
 
     if (taken) {

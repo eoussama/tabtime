@@ -194,6 +194,7 @@ function applyIdle(settings: TSettings): void {
  * Start counting time spent with each site in front. Listeners are registered synchronously.
  */
 export function startFocus(): void {
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   const check = (): void => run("focus", async () => updateFocus(Date.now()));
 
   browser.tabs.onActivated.addListener(check);
@@ -206,6 +207,7 @@ export function startFocus(): void {
   });
 
   browser.idle.onStateChanged.addListener((state) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("idle", async () => {
       const now = Date.now();
       const { idleAfter } = await getSettings();
@@ -216,12 +218,14 @@ export function startFocus(): void {
 
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARMS.tick) {
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("tick", tick);
     }
   });
 
   watchSettings(applyIdle);
 
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   run("start focus", async () => {
     applyIdle(await getSettings());
 

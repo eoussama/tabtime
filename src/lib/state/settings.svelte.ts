@@ -35,6 +35,7 @@ let current = $state<TSettings>({
  * @returns The language tags
  */
 function browserLanguages(): ReadonlyArray<string> {
+  // Stryker disable next-line ArrayDeclaration: any language nothing matches resolves to English, as none does
   return globalThis.navigator?.languages ?? [];
 }
 

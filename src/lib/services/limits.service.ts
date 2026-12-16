@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TMessages } from "../i18n/messages/en.ts";
 import type { TFocus } from "../types/activity.type.ts";
 
-import { isObject, tryCatch } from "@eoussama/core";
+import { isDefined, isObject, tryCatch } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
 import { ALARMS, STORAGE_KEYS } from "../constants/tracking.constant.ts";
@@ -135,9 +135,10 @@ export async function checkLimit(focus: TNullable<TFocus>, now: number): Promise
  * @returns A promise that resolves once the reminder shows
  */
 export async function remind(tabId: number): Promise<void> {
-  const [error, tab] = await tryCatch(browser.tabs.get(tabId));
+  // A tab that is gone leaves no tab to remind of.
+  const [, tab] = await tryCatch(browser.tabs.get(tabId));
 
-  if (error || !tab) {
+  if (!tab) {
     return;
   }
 
@@ -160,9 +161,9 @@ export async function onNotificationClick(id: string): Promise<void> {
     return;
   }
 
-  const [error, tab] = await tryCatch(browser.tabs.get(Number(id.slice(ALARMS.reminderPrefix.length))));
+  const [, tab] = await tryCatch(browser.tabs.get(Number(id.slice(ALARMS.reminderPrefix.length))));
 
-  if (!error && tab?.id !== undefined) {
+  if (tab && isDefined(tab.id)) {
     await browser.tabs.update(tab.id, { active: true });
     await browser.windows.update(tab.windowId, { focused: true });
   }
@@ -194,22 +195,27 @@ export function startLimits(): void {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARMS.limit) {
       // Recording the time so far brings the check back here with the limit reached.
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("limit", async () => updateFocus(Date.now()));
     }
     else if (alarm.name.startsWith(ALARMS.reminderPrefix)) {
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("reminder", async () => remind(Number(alarm.name.slice(ALARMS.reminderPrefix.length))));
     }
   });
 
   browser.notifications.onClicked.addListener((id) => {
+    // Stryker disable next-line StringLiteral: the label only names the task in the log
     run("notification", async () => onNotificationClick(id));
   });
 
   watchStorage((keys) => {
     if (keys.includes(STORAGE_KEYS.limits)) {
+      // Stryker disable next-line StringLiteral: the label only names the task in the log
       run("limits changed", async () => checkLimit(await readFocus(), Date.now()));
     }
   });
 
+  // Stryker disable next-line StringLiteral: the label only names the task in the log
   run("old reminders", dropOldReminders);
 }

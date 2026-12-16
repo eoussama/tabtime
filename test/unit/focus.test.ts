@@ -338,3 +338,148 @@ describe("history service", () => {
     });
   });
 });
+
+describe("focus service details", () => {
+  let idleState = "active";
+  let onIdle = fakeEvent<[string]>();
+
+  beforeEach(() => {
+    idleState = "active";
+    onIdle = fakeEvent<[string]>();
+    forgetSettings();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(browser.idle, "queryState").mockImplementation((async () => idleState) as never);
+    vi.spyOn(browser.idle, "setDetectionInterval").mockImplementation(() => undefined);
+    vi.spyOn(browser.idle.onStateChanged, "addListener").mockImplementation(onIdle.addListener as never);
+  });
+
+  function front(tabExtra = {}, id = 7): void {
+    vi.spyOn(browser.windows, "getLastFocused").mockResolvedValue({ id: 1, focused: true, incognito: false, alwaysOnTop: false } as never);
+    vi.spyOn(browser.tabs, "query").mockImplementation((async (query: { active?: boolean }) => (query.active ? [tab(id, "https://a.com/", { active: true, ...tabExtra })] : [tab(id, "https://a.com/")])) as never);
+  }
+
+  it("does not record a stretch shorter than a second, and keeps other days' activity", async () => {
+    front({ url: "https://b.com/" });
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - 500, seenAt: NOON }), activity: { "2020-01-01": { opened: 3, visits: 0 } } });
+    await updateFocus(NOON);
+    expect(await readTimeline(TODAY)).toEqual([]);
+    expect((await readDays())["2020-01-01"]).toEqual({ opened: 3, visits: 0 });
+
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - 5 * MINUTE, seenAt: NOON }) });
+    await updateFocus(NOON);
+    expect((await readDays())["2020-01-01"]).toEqual({ opened: 3, visits: 0 });
+    expect((await readDays())[TODAY]?.time).toBe(5 * MINUTE);
+  });
+
+  it("starts a new stretch when the tab or the site in front changes", async () => {
+    front({}, 7);
+    await browser.storage.local.set({ focus: focus({ tabId: 7, host: "z.com", startedAt: NOON - 5 * MINUTE, seenAt: NOON }) });
+    await updateFocus(NOON);
+    expect(await readTimeline(TODAY)).toEqual([["z.com", NOON - 5 * MINUTE, NOON]]);
+    expect(await readFocus()).toEqual(expect.objectContaining({ host: "a.com", startedAt: NOON }));
+
+    await browser.storage.local.clear();
+    await browser.storage.local.set({ focus: focus({ tabId: 1, host: "a.com", startedAt: NOON - 5 * MINUTE, seenAt: NOON }) });
+    await updateFocus(NOON);
+    expect(await readTimeline(TODAY)).toEqual([["a.com", NOON - 5 * MINUTE, NOON]]);
+    expect(await readFocus()).toEqual(expect.objectContaining({ tabId: 7, startedAt: NOON }));
+  });
+
+  it("records the time up to the last sighting when the background was silent, and starts again", async () => {
+    front({}, 7);
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - HOUR, seenAt: NOON - 30 * MINUTE }) });
+    await updateFocus(NOON);
+    expect(await readTimeline(TODAY)).toEqual([["a.com", NOON - HOUR, NOON - 30 * MINUTE]]);
+    expect(await readFocus()).toEqual(expect.objectContaining({ startedAt: NOON }));
+  });
+
+  it("notes the peak with the day's other counts, and writes only a new high", async () => {
+    vi.spyOn(browser.tabs, "query").mockResolvedValue([tab(1, ""), tab(2, "")] as never);
+    await notePeak(NOON);
+    expect((await readDays())[TODAY]).toEqual({ opened: 0, visits: 0, peak: 2 });
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    await notePeak(NOON);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("ends the stretch when the computer went idle, at the moment it stopped being used, and not when active", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOON);
+    front();
+    startFocus();
+    await settled();
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - 20 * MINUTE, seenAt: NOON - 30 * SECOND }) });
+
+    idleState = "idle";
+    await onIdle.trigger("idle");
+    await settled();
+    expect(await readTimeline(TODAY)).toEqual([["a.com", NOON - 20 * MINUTE, NOON - 5 * MINUTE]]);
+
+    await browser.storage.local.clear();
+    idleState = "active";
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - 20 * MINUTE, seenAt: NOON - 30 * SECOND }) });
+    await onIdle.trigger("active");
+    await settled();
+    expect(await readTimeline(TODAY)).toEqual([]);
+    expect(await readFocus()).toEqual(expect.objectContaining({ startedAt: NOON - 20 * MINUTE, seenAt: NOON }));
+  });
+
+  it("ends a stretch now, not when the computer went idle, when the site changed while it was active", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOON);
+    front({ url: "https://b.com/" });
+    startFocus();
+    await settled();
+    await browser.storage.local.set({ focus: focus({ tabId: 7, startedAt: NOON - 20 * MINUTE, seenAt: NOON - 30 * SECOND }) });
+    await onIdle.trigger("active");
+    await settled();
+    expect(await readTimeline(TODAY)).toEqual([["a.com", NOON - 20 * MINUTE, NOON]]);
+  });
+
+  it("schedules a one-minute check, and runs the whole check on that alarm only", async () => {
+    front();
+    startFocus();
+    await settled();
+    expect((await browser.alarms.get("tick"))?.periodInMinutes).toBe(1);
+
+    const lastFocused = vi.spyOn(browser.windows, "getLastFocused");
+
+    await browser.storage.local.clear();
+    lastFocused.mockClear();
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "other" } as never);
+    await settled();
+    expect(lastFocused).not.toHaveBeenCalled();
+
+    vi.spyOn(browser.tabs, "query").mockImplementation((async (query: { active?: boolean }) => (query.active ? [tab(7, "https://a.com/", { active: true })] : [tab(7, "https://a.com/"), tab(8, "")])) as never);
+    await fakeBrowser.alarms.onAlarm.trigger({ name: "tick" } as never);
+    await settled();
+    expect(await readFocus()).toEqual(expect.objectContaining({ host: "a.com" }));
+    expect((await readDays())[toDayKey(Date.now())]?.peak).toBe(2);
+  });
+});
+
+describe("history service details", () => {
+  beforeEach(() => {
+    forgetSettings();
+  });
+
+  it("writes nothing when there is nothing old to drop, and prunes with the daily mark", async () => {
+    await browser.storage.local.set({ "activity": { [TODAY]: { opened: 1, visits: 0 } }, "site:a.com": { host: "a.com", opened: 1, visits: 0, lastSeenAt: 0, favicon: null, days: { [TODAY]: { opened: 1, visits: 0 } } } });
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    await pruneHistory(NOON);
+    expect(set).not.toHaveBeenCalled();
+
+    await pruneDaily(NOON);
+    expect((await browser.storage.session.get("daily:prune"))["daily:prune"]).toBe(TODAY);
+  });
+
+  it("keeps the timeline of the oldest day the settings keep", async () => {
+    const oldest = toDayKey(NOON - 29 * DAY);
+
+    await browser.storage.local.set({ [`timeline:${oldest}`]: [["a.com", 1, 2]] });
+    await pruneHistory(NOON);
+    expect(Object.keys((await readAll()).timelines)).toEqual([oldest]);
+  });
+});

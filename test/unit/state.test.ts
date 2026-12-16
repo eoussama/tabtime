@@ -11,7 +11,7 @@ type TListener = (event: { matches: boolean }) => void;
  */
 function mockSystemDark(matches: boolean): { change: (next: boolean) => void } {
   const listeners: Array<TListener> = [];
-  const query = { matches, addEventListener: (_: string, listener: TListener) => listeners.push(listener) };
+  const query = { matches, addEventListener: (name: string, listener: TListener) => name === "change" && listeners.push(listener) };
 
   vi.stubGlobal("matchMedia", vi.fn(() => query));
 
@@ -289,5 +289,53 @@ describe("small modules", () => {
     vi.doUnmock("../../src/lib/services/toolbar.service.ts");
     vi.doUnmock("../../src/lib/services/limits.service.ts");
     vi.doUnmock("../../src/lib/services/commands.service.ts");
+  });
+});
+
+describe("settings details", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.className = "";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("asks the browser for the dark mode query", async () => {
+    mockSystemDark(false);
+
+    await load();
+    expect(globalThis.matchMedia).toHaveBeenCalledWith("(prefers-color-scheme: dark)");
+  });
+});
+
+describe("toast details", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("restarts the clock for each message, gives each its own id, and stops it when dismissed", async () => {
+    const { toast } = await import("../../src/entrypoints/popup/toast.svelte.ts");
+
+    toast.show("first");
+
+    const first = toast.current?.id;
+
+    vi.advanceTimersByTime(5000);
+    toast.show("second");
+    expect(toast.current?.id).toBe((first as number) + 1);
+    vi.advanceTimersByTime(2000);
+    expect(toast.current?.message).toBe("second");
+    vi.advanceTimersByTime(4000);
+    expect(toast.current).toBeNull();
+
+    toast.show("third");
+    toast.dismiss();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

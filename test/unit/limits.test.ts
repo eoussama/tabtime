@@ -179,3 +179,72 @@ describe("reminders", () => {
     expect((await browser.alarms.getAll()).map(alarm => alarm.name)).toContain("remind:4");
   });
 });
+
+describe("time limits details", () => {
+  beforeEach(() => {
+    forgetSettings();
+    resetSession();
+    vi.spyOn(browser.i18n, "getUILanguage").mockReturnValue("fr");
+    vi.spyOn(browser.runtime, "getURL").mockImplementation(path => `chrome-extension://id${path}`);
+  });
+
+  it("follows the browser's language for its notifications, and writes none for a site without a limit", async () => {
+    await checkLimit(focus, NOW);
+    expect(await notifications()).toEqual({});
+
+    await writeLimit("a.com", MINUTE);
+    await checkLimit(focus, NOW);
+    expect(((await browser.notifications.getAll()) as Record<string, unknown>)["limit:a.com"]).toBeDefined();
+
+    const create = vi.spyOn(browser.notifications, "create");
+
+    await writeLimit("a.com", 2 * MINUTE);
+    await checkLimit(focus, NOW);
+    expect(create).toHaveBeenCalledWith("limit:a.com", expect.objectContaining({ title: "Limite du jour atteinte sur a.com" }));
+  });
+
+  it("warns when the time spent equals the limit", async () => {
+    await writeLimit("a.com", 10 * MINUTE);
+    await checkLimit(focus, NOW);
+
+    expect(Object.keys(await notifications())).toEqual(["limit:a.com"]);
+    expect(await browser.alarms.get("limit")).toBeUndefined();
+  });
+
+  it("reminds in the browser's language, and survives a tab with no id", async () => {
+    const create = vi.spyOn(browser.notifications, "create");
+
+    vi.spyOn(browser.tabs, "get").mockResolvedValue(tab(undefined, "https://a.com/", { windowId: 1 }) as never);
+    await onNotificationClick("remind:5");
+    expect(create).not.toHaveBeenCalled();
+
+    vi.spyOn(browser.tabs, "get").mockResolvedValue(tab(7, "https://a.com/", { title: "Inbox" }) as never);
+    await remind(7);
+    expect(create).toHaveBeenCalledWith("remind:7", expect.objectContaining({ message: expect.stringContaining("TabTime") }));
+    expect((create.mock.calls[0]?.[1] as unknown as { message: string }).message).toContain("rappeler");
+  });
+
+  it("does not touch a tab that is gone when its reminder is clicked", async () => {
+    const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+
+    vi.spyOn(browser.tabs, "get").mockResolvedValue(undefined as never);
+    await onNotificationClick("remind:5");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("follows only the limits changing, not other keys", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    startLimits();
+    await settled();
+
+    const clear = vi.spyOn(browser.alarms, "clear");
+
+    await browser.storage.local.set({ other: 1 });
+    await settled();
+    expect(clear).not.toHaveBeenCalled();
+
+    await writeLimit("a.com", HOUR);
+    await settled();
+    await vi.waitFor(() => expect(clear).toHaveBeenCalled());
+  });
+});

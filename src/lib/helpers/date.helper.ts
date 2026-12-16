@@ -23,7 +23,7 @@ function pad(value: number): string {
  * @returns The day, formatted as YYYY-MM-DD
  */
 export function toDayKey(date: Date | number): TDayKey {
-  const value = typeof date === "number" ? new Date(date) : date;
+  const value = new Date(date);
 
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }

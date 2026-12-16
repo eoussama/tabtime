@@ -6,7 +6,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { findClosedTab, loadClosed, restoreSession, watchClosed } from "../../src/lib/services/sessions.service.ts";
 import { clearActivity, closeTab, closeTabs, keepTab, loadActivity, loadSnapshot, reopenTabs, sleepTab, switchToTab, watchStorage, watchTabs } from "../../src/lib/services/snapshot.service.ts";
-import { readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "../../src/lib/services/storage.service.ts";
+import { claimDaily, readActivity, readAll, readClosed, readSession, readSite, readTrackerState, remove, siteKey, write } from "../../src/lib/services/storage.service.ts";
 import { fakeEvent } from "./fake-event.ts";
 import { browserTab as tab } from "./fakes.ts";
 
@@ -273,5 +273,78 @@ describe("sessions service", () => {
     stop();
     await onChanged.trigger();
     expect(callback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("service details", () => {
+  it("shows each tab's own details: its address, record, visit, sleep state and reminder", async () => {
+    const now = Date.now();
+    const tabs = [
+      tab(0, "https://zero.com/", { lastAccessed: now - HOUR }),
+      tab(1, "https://a.com/", { discarded: undefined }),
+      tab(2, "", { lastAccessed: now - 2 * HOUR }),
+    ];
+
+    vi.spyOn(browser.tabs, "query").mockImplementation(async query => (query.active ? [] : tabs));
+    await browser.storage.local.set({ tabs: { 1: { url: "https://a.com/", index: 0, openedAt: now - 3 * HOUR, estimated: false, visits: 4, lastVisitedAt: now - HOUR } } });
+    await browser.alarms.create("tick", { periodInMinutes: 1 });
+    await browser.alarms.create("remind:2", { when: now + HOUR });
+
+    const snapshot = await loadSnapshot();
+
+    expect(snapshot.tabs.map(entry => entry.id)).toEqual([0, 1, 2]);
+    expect(snapshot.tabs[0]?.reminderAt).toBeNull();
+    expect(snapshot.tabs[1]).toEqual(expect.objectContaining({ lastVisitedAt: now - HOUR, discarded: false, url: "https://a.com/" }));
+    expect(snapshot.tabs[2]).toEqual(expect.objectContaining({ url: "", estimated: true, openedAt: now - 2 * HOUR, reminderAt: now + HOUR }));
+  });
+
+  it("hides private tabs when there is no current tab, and asks for the current tab of the current window", async () => {
+    const query = vi.spyOn(browser.tabs, "query").mockImplementation(async options => (options.active ? [] : [tab(1, "https://a.com/", { incognito: true }), tab(2, "https://b.com/")]));
+
+    expect((await loadSnapshot()).tabs.map(entry => entry.id)).toEqual([2]);
+    expect(query).toHaveBeenCalledWith({ active: true, currentWindow: true });
+  });
+
+  it("refreshes for each kind of change a tab can have, and for no other", async () => {
+    const callback = vi.fn();
+
+    for (const name of ["onMoved", "onAttached", "onDetached"] as const) {
+      vi.spyOn(browser.tabs, name, "get").mockReturnValue(fakeEvent<[]>() as never);
+    }
+
+    watchTabs(callback);
+
+    for (const key of ["url", "title", "favIconUrl", "audible", "discarded", "pinned"]) {
+      callback.mockClear();
+      await fakeBrowser.tabs.onUpdated.trigger(1, { [key]: key === "url" ? "x" : true } as never, tab(1, ""));
+      expect(callback, key).toHaveBeenCalledTimes(1);
+    }
+
+    callback.mockClear();
+    await fakeBrowser.tabs.onUpdated.trigger(1, { status: "complete" }, tab(1, ""));
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it("reads orphans as an empty list when everything is read and none were saved", async () => {
+    expect((await readAll()).orphans).toEqual([]);
+  });
+
+  it("keeps daily tasks apart by name", async () => {
+    expect(await claimDaily("a", "2026-01-01")).toBe(true);
+    expect(await claimDaily("b", "2026-01-01")).toBe(true);
+    expect(await claimDaily("a", "2026-01-01")).toBe(false);
+    expect((await browser.storage.session.get("daily:a"))["daily:a"]).toBe("2026-01-01");
+  });
+
+  it("lists closed tabs asking for no more than 25, and finds tabs among the last 10", async () => {
+    const closedAt = 1_797_000_000_000;
+    const get = vi.spyOn(browser.sessions, "getRecentlyClosed").mockResolvedValue([{ lastModified: closedAt, tab: tab(1, "https://a.com/", { sessionId: "s1" }) }] as never);
+
+    expect((await loadClosed())[0]).toEqual(expect.objectContaining({ openFor: null }));
+    expect(get).toHaveBeenCalledWith({ maxResults: 25 });
+
+    get.mockResolvedValue([{ lastModified: 1, window: { sessionId: "w" } as unknown as Browser.windows.Window }, { lastModified: 1, tab: tab(1, "https://a.com/", { sessionId: "s1" }) }] as never);
+    expect(await findClosedTab("https://a.com/")).toBe("s1");
+    expect(get).toHaveBeenLastCalledWith({ maxResults: 10 });
   });
 });

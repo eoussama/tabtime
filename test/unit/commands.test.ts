@@ -74,3 +74,28 @@ describe("keyboard shortcuts", () => {
     expect(await loadShortcuts()).toEqual([{ name: "previous-tab", keys: "" }]);
   });
 });
+
+describe("keyboard shortcut details", () => {
+  it("keeps the first of two tabs looked at at the same time", () => {
+    expect(findPrevious([tab(1, "", { lastAccessed: 5 }), tab(2, "", { lastAccessed: 5 })], tab(9, ""), {})?.id).toBe(1);
+  });
+
+  it("looks for the active tab of the last focused window, and answers only its own shortcut", async () => {
+    const onCommand = fakeEvent<[string]>();
+
+    vi.spyOn(browser.commands.onCommand, "addListener").mockImplementation(onCommand.addListener as never);
+
+    const query = vi.spyOn(browser.tabs, "query").mockImplementation((async (options: { active?: boolean }) => (options.active ? [tab(1, "", { lastAccessed: 9 })] : [tab(1, "", { lastAccessed: 9 }), tab(2, "", { lastAccessed: 5 })])) as never);
+    const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+
+    startCommands();
+    await onCommand.trigger("other");
+    await settled();
+    expect(update).not.toHaveBeenCalled();
+
+    await onCommand.trigger("previous-tab");
+    await settled();
+    expect(query).toHaveBeenCalledWith({ active: true, lastFocusedWindow: true });
+    expect(query).toHaveBeenCalledWith({});
+  });
+});

@@ -538,3 +538,316 @@ describe("startTracker", () => {
     expect((await stored()).tabs[2]).toBeDefined();
   });
 });
+
+describe("startTracker details", () => {
+  beforeEach(() => {
+    onReplaced = fakeEvent<[number, number]>();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(browser.tabs, "onReplaced", "get").mockReturnValue(onReplaced as unknown as typeof browser.tabs.onReplaced);
+  });
+
+  const record = (url: string, extra: Record<string, unknown> = {}) => ({ url, index: 0, openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null, ...extra });
+  const quiet = () => expect(console.error).not.toHaveBeenCalled();
+
+  it("tracks a tab with id 0, and records an empty address for a tab with none", async () => {
+    await start();
+    await fakeBrowser.tabs.onCreated.trigger({ ...tab(0, ""), url: undefined } as never);
+    await settled();
+
+    expect((await stored()).tabs[0]).toEqual(expect.objectContaining({ url: "" }));
+  });
+
+  it("counts an opened site in the day's activity, and keeps its icon only when it can be stored", async () => {
+    await start();
+    await fakeBrowser.tabs.onCreated.trigger(tab(1, "https://a.com/", { favIconUrl: "chrome://theme/icon" }));
+    await fakeBrowser.tabs.onCreated.trigger(tab(2, "https://b.com/"));
+    await settled();
+
+    const data = await stored();
+
+    expect(data.activity[toDayKey(Date.now())]).toEqual({ opened: 2, visits: 0 });
+    expect(data["site:a.com"].favicon).toBeNull();
+    expect(data["site:b.com"].favicon).toBeNull();
+  });
+
+  it("does not adopt orphans that expired, and only reads the session when there are orphans", async () => {
+    await start();
+    await browser.storage.local.set({ orphans: [{ ...record("https://o.com/"), orphanedAt: Date.now() - 2 * HOUR }] });
+    await browser.storage.session.set({ sessionStartedAt: Date.now() - 2 * HOUR });
+    await fakeBrowser.tabs.onCreated.trigger(tab(1, "https://o.com/"));
+    await settled();
+    expect((await stored()).tabs[1].openedAt).toBeGreaterThan(Date.now() - MINUTE);
+
+    await browser.storage.local.set({ orphans: [] });
+    const get = vi.spyOn(browser.storage.session, "get");
+
+    await fakeBrowser.tabs.onCreated.trigger(tab(2, "https://o2.com/"));
+    await settled();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("only protects tabs that are kept, and only unloads kept ones from the browser's reach", async () => {
+    const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+
+    await start();
+    await browser.storage.local.set({ orphans: [{ ...record("https://o.com/"), orphanedAt: Date.now() }] });
+    await fakeBrowser.tabs.onCreated.trigger(tab(1, "https://o.com/"));
+    await settled();
+    expect(update).not.toHaveBeenCalled();
+
+    const closedAt = Date.now() - MINUTE;
+
+    await browser.storage.local.set({ closed: [{ ...record("https://c.com/"), closedAt }] });
+    vi.spyOn(browser.sessions, "getRecentlyClosed").mockResolvedValue([{ lastModified: Math.floor(closedAt / 1000), tab: tab(1, "https://c.com/", { sessionId: "s1" }) }] as never);
+    vi.spyOn(browser.sessions, "restore").mockResolvedValue({ lastModified: 0, tab: tab(60, "https://c.com/") } as never);
+    expect(await send({ type: "restore-session", sessionId: "s1" })).toEqual({ ok: true });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("leaves private tabs out when reconciling, and writes nothing when nothing changed", async () => {
+    const query = vi.spyOn(browser.tabs, "query").mockResolvedValue([tab(1, "https://p.com/", { incognito: true }), tab(2, "https://q.com/")] as never);
+
+    await start({ newSession: true });
+    expect(Object.keys((await stored()).tabs)).toEqual(["2"]);
+
+    query.mockRestore();
+    await browser.storage.local.clear();
+    const created = await fakeBrowser.tabs.create({ url: "https://a.com/" });
+
+    await browser.storage.local.set({ tabs: { [created.id!]: record("https://a.com/", { index: created.index }) } });
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    startTracker();
+    await settled();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("only protects kept tabs when a browser session starts", async () => {
+    const update = vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+    const kept = await fakeBrowser.tabs.create({ url: "https://k.com/" });
+    const other = await fakeBrowser.tabs.create({ url: "https://n.com/" });
+
+    await browser.storage.local.set({ tabs: { [kept.id!]: record("https://k.com/", { kept: true, index: kept.index }), [other.id!]: record("https://n.com/", { index: other.index }) } });
+    await start();
+    expect(update).not.toHaveBeenCalled();
+
+    startTracker();
+    await settled();
+    expect(update).not.toHaveBeenCalled();
+
+    await browser.storage.session.clear();
+    startTracker();
+    await settled();
+    expect(update.mock.calls).toEqual([[kept.id, { autoDiscardable: false }]]);
+  });
+
+  it("writes closed records only when some expired", async () => {
+    await browser.storage.local.set({ closed: [{ ...record("https://a.com/"), closedAt: Date.now() - MINUTE }] });
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    await start();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("ignores private tabs quietly when they are created or navigate", async () => {
+    await start();
+    await fakeBrowser.tabs.onCreated.trigger(tab(1, "https://p.com/", { incognito: true }));
+    await fakeBrowser.tabs.onUpdated.trigger(1, { url: "https://q.com/" }, tab(1, "https://q.com/", { incognito: true }));
+    await settled();
+    quiet();
+  });
+
+  it("dates an unknown tab that navigates from when it was last used, and ignores a navigation to the same address", async () => {
+    await start();
+    await fakeBrowser.tabs.onUpdated.trigger(3, { url: "https://a.com/" }, tab(3, "https://a.com/", { lastAccessed: Date.now() - HOUR }));
+    await settled();
+    expect((await stored()).tabs[3]).toEqual(expect.objectContaining({ estimated: true, url: "https://a.com/" }));
+    expect((await stored()).tabs[3].openedAt).toBeLessThan(Date.now() - 59 * MINUTE);
+
+    const before = (await stored())["site:a.com"].opened;
+
+    await fakeBrowser.tabs.onUpdated.trigger(3, { url: "https://a.com/" }, tab(3, "https://a.com/"));
+    await settled();
+    expect((await stored())["site:a.com"].opened).toBe(before);
+  });
+
+  it("keeps a site's icon up to date only for sites it knows, with icons it can store, in normal tabs", async () => {
+    await start();
+    await browser.storage.local.set({ "site:a.com": { host: "a.com", opened: 1, visits: 0, lastSeenAt: 0, favicon: "https://a.com/old.png", days: {} } });
+
+    const icon = async (url: string, favicon: string, extra = {}) => {
+      await fakeBrowser.tabs.onUpdated.trigger(1, { favIconUrl: favicon }, tab(1, url, extra));
+      await settled();
+
+      return (await stored())["site:a.com"]?.favicon;
+    };
+
+    expect(await icon("https://a.com/", "https://a.com/old.png")).toBe("https://a.com/old.png");
+    expect(await icon("https://a.com/", "chrome://theme/x")).toBe("https://a.com/old.png");
+    expect(await icon("https://a.com/", "https://a.com/new.png", { incognito: true })).toBe("https://a.com/old.png");
+    expect(await icon("edge://settings", "https://a.com/new.png")).toBe("https://a.com/old.png");
+    expect(await icon("https://a.com/", "https://a.com/new.png")).toBe("https://a.com/new.png");
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    await fakeBrowser.tabs.onUpdated.trigger(1, { favIconUrl: "https://z.com/i.png" }, tab(1, "https://z.com/"));
+    await settled();
+    expect(set).not.toHaveBeenCalled();
+    expect((await stored())["site:z.com"]).toBeUndefined();
+
+    await fakeBrowser.tabs.onUpdated.trigger(1, { favIconUrl: "https://a.com/new.png" }, tab(1, "https://a.com/"));
+    await settled();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("counts a visit exactly when the startup grace has passed", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    await browser.storage.session.set({ sessionStartedAt: 1_800_000_000_000 - 5000 });
+    startTracker();
+    await settled();
+    await browser.storage.local.set({ tabs: { 1: record("https://a.com/") } });
+    await fakeBrowser.tabs.onActivated.trigger({ tabId: 1, windowId: 1 });
+    await settled();
+    expect((await stored()).tabs[1].visits).toBe(1);
+
+    await browser.storage.session.set({ sessionStartedAt: 1_800_000_000_000 - 4999 });
+    startTracker();
+    await settled();
+    await fakeBrowser.tabs.onActivated.trigger({ tabId: 1, windowId: 1 });
+    await settled();
+    expect((await stored()).tabs[1].visits).toBe(1);
+  });
+
+  it("leaves the closed records alone when a window closes, and ignores tabs it does not know", async () => {
+    await start();
+    await browser.storage.local.set({ tabs: { 1: record("https://a.com/") }, closed: [{ ...record("https://c.com/"), closedAt: Date.now() }] });
+    await fakeBrowser.tabs.onRemoved.trigger(1, { windowId: 1, isWindowClosing: true });
+    await fakeBrowser.tabs.onRemoved.trigger(2, { windowId: 1, isWindowClosing: false });
+    await settled();
+
+    const data = await stored();
+
+    expect(data.closed).toHaveLength(1);
+    expect(data.orphans).toHaveLength(1);
+    quiet();
+  });
+
+  it("reopens the right session among several, whatever its kind", async () => {
+    await start();
+    const closedAt = Date.now() - MINUTE;
+
+    await browser.storage.local.set({ closed: [{ ...record("https://b.com/", { openedAt: 7 }), closedAt }] });
+    vi.spyOn(browser.sessions, "getRecentlyClosed").mockResolvedValue([
+      { lastModified: Math.floor(closedAt / 1000), tab: tab(1, "https://a.com/", { sessionId: "s1" }) },
+      { lastModified: Math.floor(closedAt / 1000), tab: tab(2, "https://b.com/") },
+      { lastModified: Math.floor(closedAt / 1000), tab: tab(3, "https://b.com/", { sessionId: "s3" }) },
+    ] as never);
+    vi.spyOn(browser.sessions, "restore").mockResolvedValue({ lastModified: 0, tab: tab(70, "https://b.com/", { index: 2 }) } as never);
+
+    expect(await send({ type: "restore-session", sessionId: "s3" })).toEqual({ ok: true });
+    expect((await stored()).tabs[70]).toEqual(expect.objectContaining({ openedAt: 7, index: 2 }));
+  });
+
+  it("copes with a restore that opens nothing, or a tab it has no record of", async () => {
+    await start();
+    const closedAt = Date.now() - MINUTE;
+
+    await browser.storage.local.set({ closed: [{ ...record("https://b.com/"), closedAt }] });
+    vi.spyOn(browser.sessions, "getRecentlyClosed").mockResolvedValue([{ lastModified: Math.floor(closedAt / 1000), tab: tab(3, "https://b.com/", { sessionId: "s3" }) }, { lastModified: Math.floor(closedAt / 1000), tab: tab(4, "https://z.com/", { sessionId: "s4" }) }] as never);
+
+    const restore = vi.spyOn(browser.sessions, "restore");
+
+    restore.mockResolvedValue(undefined as never);
+    expect(await send({ type: "restore-session", sessionId: "s3" })).toEqual({ ok: true });
+    restore.mockResolvedValue({ lastModified: 0, tab: tab(71, "https://z.com/") } as never);
+    expect(await send({ type: "restore-session", sessionId: "s4" })).toEqual({ ok: true });
+    expect((await stored()).tabs?.[71]).toBeUndefined();
+    quiet();
+  });
+
+  it("reopens tabs with their details, in the order of their positions, trying again without the window", async () => {
+    await start();
+
+    const create = vi.spyOn(browser.tabs, "create");
+    const record_ = { openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null };
+
+    create.mockRejectedValueOnce(new Error("no window"));
+    create.mockResolvedValueOnce(tab(81, "https://a.com/", { index: 0 }) as never);
+    create.mockResolvedValueOnce(tab(82, "https://b.com/", { index: 1 }) as never);
+
+    expect(await send({ type: "reopen-tabs", tabs: [{ url: "https://b.com/", windowId: 4, index: 5, pinned: true, record: record_ }, { url: "https://a.com/", windowId: 4, index: 1, pinned: false, record: record_ }] })).toEqual({ ok: true });
+    expect(create.mock.calls).toEqual([
+      [{ url: "https://a.com/", pinned: false, active: false, windowId: 4, index: 1 }],
+      [{ url: "https://a.com/", pinned: false, active: false }],
+      [{ url: "https://b.com/", pinned: true, active: false, windowId: 4, index: 5 }],
+    ]);
+    expect(Object.keys((await stored()).tabs).sort()).toEqual(["81", "82"]);
+  });
+
+  it("says how many tabs could not be reopened", async () => {
+    await start();
+    vi.spyOn(browser.tabs, "create").mockRejectedValue(new Error("no"));
+    vi.spyOn(browser.tabs, "create").mockResolvedValueOnce(undefined as never);
+    await send({ type: "reopen-tabs", tabs: [{ url: "https://a.com/", windowId: 1, index: 0, pinned: false, record: { openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } }] });
+    expect(console.error).toHaveBeenCalledWith("[TabTime] reopen-tabs failed:", expect.objectContaining({ message: "1 of 1 tabs could not be reopened" }));
+  });
+
+  it("keeps a known tab as it is, and says why a private tab cannot be kept", async () => {
+    await start();
+    vi.spyOn(browser.tabs, "update").mockResolvedValue(undefined as never);
+    vi.spyOn(browser.tabs, "get").mockImplementation((async (id: number) => tab(id, "https://a.com/", { incognito: true })) as never);
+    await browser.storage.local.set({ tabs: { 1: record("https://a.com/", { openedAt: 9, visits: 3 }) } });
+
+    expect(await send({ type: "keep", tabId: 1, kept: true })).toEqual({ ok: true });
+    expect((await stored()).tabs[1]).toEqual(expect.objectContaining({ openedAt: 9, visits: 3, estimated: false, kept: true }));
+    expect(await send({ type: "keep", tabId: 2, kept: true })).toEqual({ ok: false });
+    expect(console.error).toHaveBeenCalledWith("[TabTime] keep failed:", expect.objectContaining({ message: "Private tabs cannot be kept" }));
+  });
+
+  it("does nothing for a replaced tab it has no record of", async () => {
+    await start();
+    const get = vi.spyOn(browser.tabs, "get");
+
+    await onReplaced.trigger(500, 404);
+    await settled();
+    expect((await stored()).tabs?.[500]).toBeUndefined();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("tells valid messages from invalid ones, strictly", async () => {
+    await start();
+
+    const valid = { url: "https://a.com/", windowId: 1, index: 0, pinned: false, record: { openedAt: 5, estimated: false, visits: 0, lastVisitedAt: null } };
+    const reply = async (message: unknown) => fakeBrowser.runtime.onMessage.trigger(message, {}, () => undefined);
+
+    expect(await reply({ type: "reopen-tabs", tabs: [null] })).toEqual([false]);
+    expect(await reply({ type: "reopen-tabs", tabs: [valid, { ...valid, url: 1 }] })).toEqual([false]);
+    expect(await reply({ type: "reopen-tabs", tabs: [valid] })).toEqual([true]);
+    expect(await reply({ type: "keep", tabId: 1, kept: "yes" })).toEqual([false]);
+    expect(await reply({ type: "keep", tabId: 1, kept: true })).toEqual([true]);
+    expect(await reply({ type: "other" })).toEqual([false]);
+  });
+
+  it("ignores updates that are not navigations or icon changes, and messages that are not objects", async () => {
+    await start();
+    await fakeBrowser.tabs.onUpdated.trigger(1, { title: "x" }, tab(1, "https://a.com/"));
+    await settled();
+    quiet();
+    expect((await stored()).tabs?.[1]).toBeUndefined();
+
+    await expect(fakeBrowser.runtime.onMessage.trigger(null, {}, () => undefined)).resolves.toEqual([false]);
+  });
+
+  it("writes nothing when a tab navigates to the address it already has", async () => {
+    await start();
+    await browser.storage.local.set({ tabs: { 1: record("https://a.com/") } });
+
+    const set = vi.spyOn(browser.storage.local, "set");
+
+    await fakeBrowser.tabs.onUpdated.trigger(1, { url: "https://a.com/" }, tab(1, "https://a.com/"));
+    await settled();
+    expect(set).not.toHaveBeenCalled();
+  });
+});

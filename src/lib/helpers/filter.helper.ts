@@ -55,7 +55,7 @@ export function lastLookedAt(tab: TTabView): number {
  * @returns The page address
  */
 export function pageKey(url: string, ignoreHash: boolean): string {
-  return ignoreHash ? url.replace(/#.*$/, "") : url;
+  return ignoreHash ? url.replace(/#.*/, "") : url;
 }
 
 /**

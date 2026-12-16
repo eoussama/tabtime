@@ -71,7 +71,9 @@ export async function loadClosed(): Promise<Array<TClosedView>> {
 export async function findClosedTab(url: string): Promise<TNullable<string>> {
   const sessions = await browser.sessions.getRecentlyClosed({ maxResults: 10 });
 
-  return sessions.find(session => session.tab?.url === url)?.tab?.sessionId ?? null;
+  const tab = sessions.map(session => session.tab).find(entry => entry?.url === url);
+
+  return tab?.sessionId ?? null;
 }
 
 /**
