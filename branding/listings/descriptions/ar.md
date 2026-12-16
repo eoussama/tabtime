@@ -30,4 +30,4 @@
 
 إضافة TabTime مجانية ومفتوحة المصدر.
 الموقع: https://tabtime.ouss.es
-الشيفرة المصدرية: https://github.com/eoussama/tabtime
+الشيفرة المصدرية: https://to.ouss.es/tabtime/source

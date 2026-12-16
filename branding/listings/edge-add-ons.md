@@ -53,4 +53,4 @@ Edge makes one listing per language in the package, and each needs its own descr
 
 Under 2,000 characters:
 
-> TabTime needs no account or setup. To try it, open a few tabs and click the TabTime button in the toolbar: the popup lists every tab with its age. The Activity view fills in as sites are used. Everything is stored on the device and nothing is sent anywhere; the only network activity is the popup loading site icons from the sites themselves. Source code: https://github.com/eoussama/tabtime
+> TabTime needs no account or setup. To try it, open a few tabs and click the TabTime button in the toolbar: the popup lists every tab with its age. The Activity view fills in as sites are used. Everything is stored on the device and nothing is sent anywhere; the only network activity is the popup loading site icons from the sites themselves. Source code: https://to.ouss.es/tabtime/source

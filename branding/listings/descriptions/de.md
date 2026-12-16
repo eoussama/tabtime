@@ -30,4 +30,4 @@ Helles und dunkles Design sowie sieben Sprachen: Englisch, Französisch, Arabisc
 
 TabTime ist kostenlos und Open Source.
 Website: https://tabtime.ouss.es
-Quellcode: https://github.com/eoussama/tabtime
+Quellcode: https://to.ouss.es/tabtime/source

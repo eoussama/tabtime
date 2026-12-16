@@ -45,4 +45,5 @@ Links used across the listings:
 - Privacy policy: https://tabtime.ouss.es/privacy/
 - Trailer: https://youtu.be/N_UM1Z9FsPU
 - Support: https://github.com/eoussama/tabtime/issues
-- Source: https://github.com/eoussama/tabtime
+- Stores, once live: https://to.ouss.es/tabtime/chrome, https://to.ouss.es/tabtime/edge and https://to.ouss.es/tabtime/firefox
+- Source: https://to.ouss.es/tabtime/source

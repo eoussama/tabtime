@@ -30,4 +30,4 @@ Temas claro y oscuro, y siete idiomas: inglés, francés, árabe, español, alem
 
 TabTime es gratuito y de código abierto.
 Sitio web: https://tabtime.ouss.es
-Código fuente: https://github.com/eoussama/tabtime
+Código fuente: https://to.ouss.es/tabtime/source
