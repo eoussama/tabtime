@@ -1,8 +1,13 @@
 <script lang="ts">
   import type { TTabFilter } from "@/lib/helpers/filter.helper";
+  import type { TLimits } from "@/lib/types/settings.type";
+
   import type { TSnapshot, TSortMode, TTabView } from "@/lib/types/view.type";
 
   import { tryCatch } from "@eoussama/core";
+  import BellIcon from "@lucide/svelte/icons/bell";
+  import CheckIcon from "@lucide/svelte/icons/check";
+  import HourglassIcon from "@lucide/svelte/icons/hourglass";
   import LockIcon from "@lucide/svelte/icons/lock";
   import LockOpenIcon from "@lucide/svelte/icons/lock-open";
   import MoonIcon from "@lucide/svelte/icons/moon";
@@ -12,7 +17,9 @@
   import { Button } from "@/lib/components/ui/button";
   import * as DropdownMenu from "@/lib/components/ui/dropdown-menu";
   import * as Select from "@/lib/components/ui/select";
+  import { LIMIT_CHOICES, REMINDER_CHOICES } from "@/lib/constants/settings.constant";
   import { DAY, MINUTE } from "@/lib/constants/time.constant";
+  import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
   import { SORT_MODES, TAB_FILTERS } from "@/lib/constants/ui.constant";
   import { countTabFilters, filterTabs, findDuplicates, getExtraCopies, isClosable } from "@/lib/helpers/filter.helper";
   import { isSearchShortcut } from "@/lib/helpers/keyboard.helper";
@@ -20,12 +27,14 @@
   import { matchesTerms, searchTabs, toTerms } from "@/lib/helpers/search.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
   import { findClosedTab, restoreSession } from "@/lib/services/sessions.service";
-  import { closeTab, closeTabs, keepTab, reopenTabs, sleepTab, switchToTab } from "@/lib/services/snapshot.service";
-  import { i18n, settings } from "@/lib/state/settings.svelte";
+  import { readLimits, writeLimit } from "@/lib/services/settings.service";
+  import { cancelReminder, closeTab, closeTabs, keepTab, reopenTabs, setReminder, sleepTab, switchToTab, watchStorage } from "@/lib/services/snapshot.service";
+  import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
   import { toast } from "../toast.svelte";
   import FilterChips from "./FilterChips.svelte";
   import SearchBox from "./SearchBox.svelte";
+  import SpanDialog from "./SpanDialog.svelte";
   import TabCard from "./TabCard.svelte";
   import TabRow from "./TabRow.svelte";
 
@@ -34,9 +43,15 @@
   type TProps = {
     snapshot: TSnapshot;
     now: number;
+    onrefresh: () => void;
   };
 
-  const { snapshot, now }: TProps = $props();
+  const { snapshot, now, onrefresh }: TProps = $props();
+
+  let limits = $state.raw<TLimits>({});
+  // The custom span being asked for: a reminder for a tab, or a daily limit for a site.
+  let custom = $state<{ kind: "reminder"; tab: TTabView } | { kind: "limit"; host: string } | null>(null);
+  let customOpen = $state(false);
 
   let query = $state("");
   let sort = $state<TSortMode>(readPreference("sort", SORT_MODES, SORT_MODES[0]));
@@ -189,6 +204,39 @@
     menuId = open ? tab.id : null;
   }
 
+  async function remindIn(tab: TTabView, delay: number): Promise<void> {
+    await setReminder(tab.id, delay);
+    toast.show(t.reminderSet(fmt.span(delay)));
+    onrefresh();
+  }
+
+  async function cancelRemind(tab: TTabView): Promise<void> {
+    await cancelReminder(tab.id);
+    onrefresh();
+  }
+
+  async function limitTo(host: string, limit: number | null): Promise<void> {
+    await writeLimit(host, limit);
+
+    if (limit !== null) {
+      toast.show(t.limitSaved(host, fmt.span(limit)));
+    }
+  }
+
+  function askCustom(next: NonNullable<typeof custom>): void {
+    custom = next;
+    customOpen = true;
+  }
+
+  function onCustom(ms: number): void {
+    if (custom?.kind === "reminder") {
+      void remindIn(custom.tab, ms);
+    }
+    else if (custom?.kind === "limit") {
+      void limitTo(custom.host, ms);
+    }
+  }
+
   async function closeMany(): Promise<void> {
     if (!bulk || bulk.tabs.length === 0) {
       return;
@@ -301,7 +349,24 @@
   onMount(() => {
     input?.focus();
 
-    return () => clearTimeout(confirmTimer);
+    const loadLimits = async (): Promise<void> => {
+      const [, next] = await tryCatch(readLimits());
+
+      limits = next ?? {};
+    };
+
+    void loadLimits();
+
+    const stop = watchStorage((keys) => {
+      if (keys.includes(STORAGE_KEYS.limits)) {
+        void loadLimits();
+      }
+    });
+
+    return () => {
+      clearTimeout(confirmTimer);
+      stop();
+    };
   });
 </script>
 
@@ -311,6 +376,42 @@
   <DropdownMenu.Item onSelect={() => keep(tab)}>
     {#if tab.kept}<LockOpenIcon />{t.unkeepTab}{:else}<LockIcon />{t.keepTab}{/if}
   </DropdownMenu.Item>
+  <DropdownMenu.Sub>
+    <DropdownMenu.SubTrigger><BellIcon />{t.remindMe}</DropdownMenu.SubTrigger>
+    <DropdownMenu.SubContent class="min-w-40">
+      {#each REMINDER_CHOICES as delay (delay)}
+        <DropdownMenu.Item onSelect={() => remindIn(tab, delay)}>{fmt.span(delay)}</DropdownMenu.Item>
+      {/each}
+      <DropdownMenu.Item onSelect={() => askCustom({ kind: "reminder", tab })}>{t.custom}</DropdownMenu.Item>
+      {#if tab.reminderAt !== null}
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item onSelect={() => cancelRemind(tab)}>{t.reminderCancel}</DropdownMenu.Item>
+      {/if}
+    </DropdownMenu.SubContent>
+  </DropdownMenu.Sub>
+  {#if tab.host}
+    {@const host = tab.host}
+    {@const limit = limits[host]}
+    <DropdownMenu.Sub>
+      <DropdownMenu.SubTrigger><HourglassIcon /><span class="truncate">{t.dailyLimitFor(host)}</span></DropdownMenu.SubTrigger>
+      <DropdownMenu.SubContent class="min-w-40">
+        {#each LIMIT_CHOICES as choice (choice)}
+          <DropdownMenu.Item onSelect={() => limitTo(host, choice)}>
+            {fmt.span(choice)}
+            {#if limit === choice}<CheckIcon class="ms-auto" />{/if}
+          </DropdownMenu.Item>
+        {/each}
+        <DropdownMenu.Item onSelect={() => askCustom({ kind: "limit", host })}>
+          {limit !== undefined && !(LIMIT_CHOICES as ReadonlyArray<number>).includes(limit) ? `${t.custom} ${fmt.span(limit)}` : t.custom}
+          {#if limit !== undefined && !(LIMIT_CHOICES as ReadonlyArray<number>).includes(limit)}<CheckIcon class="ms-auto" />{/if}
+        </DropdownMenu.Item>
+        {#if limit !== undefined}
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item onSelect={() => limitTo(host, null)}>{t.limitRemove}</DropdownMenu.Item>
+        {/if}
+      </DropdownMenu.SubContent>
+    </DropdownMenu.Sub>
+  {/if}
   {#if !tab.discarded && tab.id !== snapshot.currentTabId && !tab.kept}
     <DropdownMenu.Item onSelect={() => sleep(tab)}>
       <MoonIcon />{t.sleepTab}
@@ -325,7 +426,7 @@
 {/snippet}
 
 {#if shown}
-  <TabCard tab={shown} current={shown.id === snapshot.currentTabId} {rank} count={tabs.length} {now} />
+  <TabCard tab={shown} current={shown.id === snapshot.currentTabId} {rank} count={tabs.length} {now} limit={shown.host ? (limits[shown.host] ?? null) : null} />
 {/if}
 
 <div class="flex flex-none gap-2 px-4 pt-3 pb-2">
@@ -387,3 +488,10 @@
     <span><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↑</kbd><kbd class="me-0.5 rounded border bg-muted px-1 font-sans">↓</kbd> {t.hints.move}</span>
   </p>
 {/if}
+
+<SpanDialog
+  bind:open={customOpen}
+  title={custom?.kind === "limit" ? t.dailyLimitFor(custom.host) : t.remindMe}
+  initial={custom?.kind === "limit" ? (limits[custom.host] ?? 30 * MINUTE) : 30 * MINUTE}
+  onsave={onCustom}
+/>

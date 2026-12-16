@@ -149,7 +149,7 @@
     {:else if snapshot}
       <Tabs.Content value="tabs" class="flex min-h-0 flex-col">
         {#if view === "tabs"}
-          <TabsView {snapshot} {now} />
+          <TabsView {snapshot} {now} onrefresh={() => void refresh()} />
         {/if}
       </Tabs.Content>
 

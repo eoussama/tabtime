@@ -203,3 +203,32 @@ test("tells the current tab's age and visits in the toolbar button's tooltip", a
 
   await expect.poll(title).toMatch(/^TabTime\nOpen for \d+s\nOpened today at .+\n(Not visited yet|Visited once.*)\n\d+s on localhost today$/);
 });
+
+test("sets a daily limit for a site and a reminder for a tab from the row menu", async ({ context, openPopup }) => {
+  await openSite(context, "limited");
+
+  const popup = await openPopup();
+  const row = popup.locator(rows, { hasText: "Page /limited" });
+  const menu = async () => {
+    await row.hover();
+    await row.getByRole("button", { name: "More actions for Page /limited" }).click();
+  };
+
+  await menu();
+  await popup.getByRole("menuitem", { name: "Daily limit for localhost" }).click();
+  await popup.getByRole("menuitem", { name: "30 minutes" }).click();
+  await expect(popup.getByRole("status")).toContainText("localhost is limited to 30 minutes a day");
+  await expect.poll(async () => (await stored(popup)).limits).toEqual({ localhost: 30 * 60 * 1000 });
+
+  await menu();
+  await popup.getByRole("menuitem", { name: "Remind me in" }).click();
+  await popup.getByRole("menuitem", { name: "Custom…" }).click();
+  await popup.getByRole("spinbutton", { name: "Minutes" }).fill("45");
+  await popup.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText(/in 4[45]m/);
+
+  await popup.getByRole("button", { name: "Settings" }).click();
+  await expect(popup.getByRole("combobox", { name: "Daily limit for localhost" })).toContainText("30 minutes");
+  await popup.getByRole("button", { name: "Remove the limit for localhost" }).click();
+  await expect.poll(async () => (await stored(popup)).limits).toEqual({});
+});

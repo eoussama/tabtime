@@ -265,11 +265,13 @@ describe("small modules", () => {
     vi.doMock("../../src/lib/services/sleep.service.ts", () => ({ startSleep: vi.fn() }));
     vi.doMock("../../src/lib/services/focus.service.ts", () => ({ startFocus: vi.fn() }));
     vi.doMock("../../src/lib/services/toolbar.service.ts", () => ({ startToolbar: vi.fn() }));
+    vi.doMock("../../src/lib/services/limits.service.ts", () => ({ startLimits: vi.fn() }));
 
     const { startTracker } = await import("../../src/lib/services/tracker.service.ts");
     const { startSleep } = await import("../../src/lib/services/sleep.service.ts");
     const { startFocus } = await import("../../src/lib/services/focus.service.ts");
     const { startToolbar } = await import("../../src/lib/services/toolbar.service.ts");
+    const { startLimits } = await import("../../src/lib/services/limits.service.ts");
     const background = (await import("../../src/entrypoints/background.ts")).default as unknown as { main: () => void };
 
     background.main();
@@ -277,9 +279,11 @@ describe("small modules", () => {
     expect(startSleep).toHaveBeenCalledTimes(1);
     expect(startFocus).toHaveBeenCalledTimes(1);
     expect(startToolbar).toHaveBeenCalledTimes(1);
+    expect(startLimits).toHaveBeenCalledTimes(1);
     vi.doUnmock("../../src/lib/services/tracker.service.ts");
     vi.doUnmock("../../src/lib/services/sleep.service.ts");
     vi.doUnmock("../../src/lib/services/focus.service.ts");
     vi.doUnmock("../../src/lib/services/toolbar.service.ts");
+    vi.doUnmock("../../src/lib/services/limits.service.ts");
   });
 });

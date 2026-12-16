@@ -1,4 +1,4 @@
-import type { TUnsafe } from "@eoussama/core";
+import type { TNullable, TUnsafe } from "@eoussama/core";
 import type { Browser } from "wxt/browser";
 
 import type { TTabRecord } from "../types/tab.type.ts";
@@ -7,6 +7,7 @@ import type { TActivityData, TSnapshot, TTabView } from "../types/view.type.ts";
 import { isDefined } from "@eoussama/core";
 import { browser } from "wxt/browser";
 
+import { ALARMS } from "../constants/tracking.constant.ts";
 import { estimateRecord } from "../helpers/reconcile.helper.ts";
 import { getSiteHost, isShowableIcon } from "../helpers/url.helper.ts";
 import { sendToBackground } from "./message.service.ts";
@@ -20,10 +21,11 @@ import { readAll, readTabs } from "./storage.service.ts";
  *
  * @param tab - The browser tab, with an id
  * @param record - The stored record, if any
+ * @param reminderAt - When a reminder about the tab is due, if one is set
  * @param now - The current time in milliseconds since the epoch
  * @returns The tab view
  */
-function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabRecord>, now: number): TTabView {
+function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabRecord>, reminderAt: TNullable<number>, now: number): TTabView {
   const url = tab.url || tab.pendingUrl || "";
   const known = record ?? estimateRecord({ id: tab.id, url, index: tab.index, lastAccessed: tab.lastAccessed }, now);
 
@@ -39,7 +41,7 @@ function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabReco
     audible: tab.audible ?? false,
     discarded: tab.discarded ?? false,
     kept: known.kept === true,
-    reminderAt: null,
+    reminderAt,
     openedAt: known.openedAt,
     estimated: known.estimated,
     visits: known.visits,
@@ -58,17 +60,22 @@ function toView(tab: Browser.tabs.Tab & { id: number }, record: TUnsafe<TTabReco
 export async function loadSnapshot(): Promise<TSnapshot> {
   const now = Date.now();
 
-  const [tabs, [current], records] = await Promise.all([
+  const [tabs, [current], records, alarms] = await Promise.all([
     browser.tabs.query({}),
     browser.tabs.query({ active: true, currentWindow: true }),
     readTabs(),
+    browser.alarms.getAll(),
   ]);
+
+  const reminders = new Map(alarms
+    .filter(alarm => alarm.name.startsWith(ALARMS.reminderPrefix))
+    .map(alarm => [Number(alarm.name.slice(ALARMS.reminderPrefix.length)), alarm.scheduledTime]));
 
   const showPrivate = current?.incognito ?? false;
 
   const views = tabs
     .filter((tab): tab is Browser.tabs.Tab & { id: number } => isDefined(tab.id) && tab.id >= 0 && (showPrivate || !tab.incognito))
-    .map(tab => toView(tab, records[String(tab.id)], now));
+    .map(tab => toView(tab, records[String(tab.id)], reminders.get(tab.id) ?? null, now));
 
   return { tabs: views, currentTabId: current?.id ?? null };
 }
@@ -181,6 +188,29 @@ export function watchTabs(callback: () => void): () => void {
   browser.tabs.onUpdated.addListener(listener);
 
   return () => browser.tabs.onUpdated.removeListener(listener);
+}
+
+/**
+ * @description
+ * Remind the user of a tab after a while, with a notification
+ *
+ * @param tabId - The tab id
+ * @param delay - How long to wait, in milliseconds
+ * @returns A promise that resolves once the reminder is set
+ */
+export async function setReminder(tabId: number, delay: number): Promise<void> {
+  await browser.alarms.create(`${ALARMS.reminderPrefix}${tabId}`, { when: Date.now() + delay });
+}
+
+/**
+ * @description
+ * Cancel the reminder of a tab
+ *
+ * @param tabId - The tab id
+ * @returns A promise that resolves once the reminder is cancelled
+ */
+export async function cancelReminder(tabId: number): Promise<void> {
+  await browser.alarms.clear(`${ALARMS.reminderPrefix}${tabId}`);
 }
 
 /**

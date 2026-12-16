@@ -56,6 +56,13 @@ const SAMPLES: Record<string, Array<unknown>> = {
   toolbarToday: ["github.com", "25m"],
   toolbarTodayLimit: ["github.com", "25m", "1h"],
   toolbarTooMany: [52, 50],
+  reminderSet: ["15 minutes"],
+  tagReminder: ["12m"],
+  dailyLimitFor: ["github.com"],
+  limitSaved: ["github.com", "30 minutes"],
+  limitReachedTitle: ["github.com"],
+  limitReachedMessage: ["32m", "30m"],
+  removeLimitNamed: ["github.com"],
 };
 
 // Messages that name the # character itself, rather than holding a plural placeholder.

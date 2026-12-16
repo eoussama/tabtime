@@ -1,6 +1,7 @@
 import { defineBackground } from "wxt/utils/define-background";
 
 import { startFocus } from "@/lib/services/focus.service";
+import { startLimits } from "@/lib/services/limits.service";
 import { forgetSettings, watchSettings } from "@/lib/services/settings.service";
 import { startSleep } from "@/lib/services/sleep.service";
 import { startToolbar } from "@/lib/services/toolbar.service";
@@ -15,4 +16,5 @@ export default defineBackground(() => {
   startSleep();
   startFocus();
   startToolbar();
+  startLimits();
 });

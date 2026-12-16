@@ -4,6 +4,7 @@
   import type { TAgeLevel } from "@/lib/helpers/duration.helper";
   import type { TTabView } from "@/lib/types/view.type";
 
+  import BellIcon from "@lucide/svelte/icons/bell";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import LockIcon from "@lucide/svelte/icons/lock";
   import XIcon from "@lucide/svelte/icons/x";
@@ -98,6 +99,9 @@
         {#if tab.pinned}<span class="{TAG} bg-muted text-muted-foreground">{t.tagPinned}</span>{/if}
         {#if tab.audible}<span class="{TAG} bg-muted text-muted-foreground">{t.tagPlaying}</span>{/if}
         {#if tab.discarded}<span class="{TAG} bg-muted text-muted-foreground">{t.tagSleeping}</span>{/if}
+        {#if tab.reminderAt !== null}
+          <span class="{TAG} inline-flex items-center gap-0.5 bg-muted text-muted-foreground"><BellIcon class="size-2.5" />{t.tagReminder(fmt.compact(Math.max(0, tab.reminderAt - now)))}</span>
+        {/if}
       {/snippet}
     </PageLine>
 

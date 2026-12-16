@@ -1,17 +1,25 @@
 <script lang="ts">
-  import type { TThemeSetting } from "@/lib/types/settings.type";
+  import type { TLimits, TThemeSetting } from "@/lib/types/settings.type";
 
+
+  import { tryCatch } from "@eoussama/core";
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import HeartIcon from "@lucide/svelte/icons/heart";
   import MonitorIcon from "@lucide/svelte/icons/monitor";
   import MoonIcon from "@lucide/svelte/icons/moon";
   import SunIcon from "@lucide/svelte/icons/sun";
+  import TrashIcon from "@lucide/svelte/icons/trash-2";
+  import { onMount } from "svelte";
   import { browser } from "wxt/browser";
 
+  import { Button } from "@/lib/components/ui/button";
   import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
-  import { BADGE_MODES, FORGOTTEN_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES } from "@/lib/constants/settings.constant";
+  import { BADGE_MODES, FORGOTTEN_CHOICES, LIMIT_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES } from "@/lib/constants/settings.constant";
+  import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
   import { LANGUAGE_NAMES, LOCALES } from "@/lib/i18n/locales";
+  import { readLimits, writeLimit } from "@/lib/services/settings.service";
+  import { watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
   import ChoiceSelect from "./ChoiceSelect.svelte";
@@ -47,6 +55,33 @@
     { label: t.linkPrivacy, href: `${REPOSITORY}/blob/main/PRIVACY.md` },
     { label: t.linkLicense, href: `${REPOSITORY}/blob/main/LICENSE` },
   ]);
+
+  let limits = $state.raw<TLimits>({});
+
+  const limitList = $derived(Object.entries(limits).sort(([a], [b]) => a.localeCompare(b)));
+
+  // A limit set by hand stays in the list of choices next to the usual ones.
+  function limitOptions(current: number): Array<{ value: number; label: string }> {
+    const values = [...new Set([...LIMIT_CHOICES, current])].sort((a, b) => a - b);
+
+    return values.map(value => ({ value, label: fmt.span(value) }));
+  }
+
+  onMount(() => {
+    const load = async (): Promise<void> => {
+      const [, next] = await tryCatch(readLimits());
+
+      limits = next ?? {};
+    };
+
+    void load();
+
+    return watchStorage((keys) => {
+      if (keys.includes(STORAGE_KEYS.limits)) {
+        void load();
+      }
+    });
+  });
 
   function onTheme(value: string): void {
     // A toggle group allows deselecting; keep the current theme when that happens.
@@ -128,6 +163,33 @@
         onchange={value => settings.update({ tabCap: value })}
       />
     </SettingRow>
+  </section>
+
+  <section class="flex-none rounded-xl border bg-card px-3.5 py-2.5 shadow-xs" aria-labelledby="limits-title">
+    <h2 id="limits-title" class="py-1 text-sm font-medium">{t.sectionLimits}</h2>
+
+    <SettingRow label={t.settingNotifications} hint={t.settingNotificationsHint} id="setting-notifications">
+      <Switch id="setting-notifications" checked={settings.current.notifications} onCheckedChange={value => settings.update({ notifications: value })} />
+    </SettingRow>
+
+    <h3 class="pt-2 pb-1 text-xs font-medium text-muted-foreground">{t.limitsTitle}</h3>
+    {#if limitList.length === 0}
+      <p class="pb-2 text-xs text-muted-foreground">{t.limitsEmpty}</p>
+    {:else}
+      <ul class="m-0 list-none p-0">
+        {#each limitList as [host, limit] (host)}
+          <li class="flex items-center justify-between gap-2 py-1.5">
+            <span class="min-w-0 truncate" dir="ltr">{host}</span>
+            <span class="flex flex-none items-center gap-1">
+              <ChoiceSelect value={limit} options={limitOptions(limit)} label={t.dailyLimitFor(host)} onchange={value => void writeLimit(host, value)} class="w-36" />
+              <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-destructive" aria-label={t.removeLimitNamed(host)} onclick={() => void writeLimit(host, null)}>
+                <TrashIcon />
+              </Button>
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </section>
 
   <section class="flex-none rounded-xl border bg-card p-3.5 shadow-xs" aria-labelledby="about-title">

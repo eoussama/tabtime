@@ -1,7 +1,16 @@
 <script lang="ts">
+  import type { TNullable } from "@eoussama/core";
+
+  import type { TFocus, TSite } from "@/lib/types/activity.type";
   import type { TTabView } from "@/lib/types/view.type";
 
+  import { tryCatch } from "@eoussama/core";
+
+  import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
+  import { getTimeToday } from "@/lib/helpers/focus.helper";
   import { getTitle } from "@/lib/helpers/url.helper";
+  import { watchStorage } from "@/lib/services/snapshot.service";
+  import { readFocus, readSite, siteKey } from "@/lib/services/storage.service";
   import { fmt, i18n } from "@/lib/state/settings.svelte";
   import { cn } from "@/lib/utils";
 
@@ -15,9 +24,41 @@
     rank: number;
     count: number;
     now: number;
+    limit: TNullable<number>;
   };
 
-  const { tab, current, rank, count, now }: TProps = $props();
+  const { tab, current, rank, count, now, limit }: TProps = $props();
+
+  let site = $state.raw<TNullable<TSite>>(null);
+  let focus = $state.raw<TNullable<TFocus>>(null);
+
+  const today = $derived(tab.host ? getTimeToday(tab.host, site, focus, now) : 0);
+  const over = $derived(limit !== null && today >= limit);
+
+  // The time on the tab's site today, read again when the site or the site in front changes.
+  $effect(() => {
+    const host = tab.host;
+
+    if (!host) {
+      return;
+    }
+
+    const load = async (): Promise<void> => {
+      const [error, data] = await tryCatch(Promise.all([readSite(host), readFocus()]));
+
+      if (!error) {
+        [site, focus] = data;
+      }
+    };
+
+    void load();
+
+    return watchStorage((keys) => {
+      if (keys.includes(siteKey(host)) || keys.includes(STORAGE_KEYS.focus)) {
+        void load();
+      }
+    });
+  });
 
   const t = $derived(i18n.t);
   const position = $derived(fmt.rank(rank, count));
@@ -62,5 +103,14 @@
   <div class="mt-2 border-t border-foreground/10 pt-2 text-xs text-muted-foreground">
     <p class="h-4 truncate leading-4">{opened}</p>
     <p class="mt-1 h-4 truncate leading-4">{visited}</p>
+    <p class={cn("mt-1 h-4 truncate leading-4", over && "font-medium text-amber-700 dark:text-amber-300")}>
+      {#if !tab.host}
+        {t.timeNotCounted}
+      {:else if limit === null}
+        {t.toolbarToday(tab.host, fmt.duration(today))}
+      {:else}
+        {t.toolbarTodayLimit(tab.host, fmt.duration(today), fmt.duration(limit))}
+      {/if}
+    </p>
   </div>
 </section>
