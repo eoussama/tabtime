@@ -385,7 +385,7 @@
   </DropdownMenu.Item>
   <DropdownMenu.Sub>
     <DropdownMenu.SubTrigger><BellIcon />{t.remindMe}</DropdownMenu.SubTrigger>
-    <DropdownMenu.SubContent class="min-w-40">
+    <DropdownMenu.SubContent class="min-w-36" collisionPadding={8}>
       {#each REMINDER_CHOICES as delay (delay)}
         <DropdownMenu.Item onSelect={() => remindIn(tab, delay)}>{fmt.span(delay)}</DropdownMenu.Item>
       {/each}
@@ -401,7 +401,7 @@
     {@const limit = limits[host]}
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger><HourglassIcon /><span class="truncate">{t.dailyLimitFor(host)}</span></DropdownMenu.SubTrigger>
-      <DropdownMenu.SubContent class="min-w-40">
+      <DropdownMenu.SubContent class="min-w-36" collisionPadding={8}>
         {#each LIMIT_CHOICES as choice (choice)}
           <DropdownMenu.Item onSelect={() => limitTo(host, choice)}>
             {fmt.span(choice)}

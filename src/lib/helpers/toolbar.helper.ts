@@ -5,6 +5,7 @@ import type { TMessages } from "../i18n/messages/en.ts";
 import type { TBadgeMode } from "../types/settings.type.ts";
 import type { TTabRecord } from "../types/tab.type.ts";
 
+import { MINUTE } from "../constants/time.constant.ts";
 import { formatUnit } from "../i18n/format.ts";
 import { formatMoment } from "./date.helper.ts";
 import { formatCompact, formatDuration } from "./duration.helper.ts";
@@ -69,7 +70,8 @@ function durations(messages: TMessages): { long: (ms: number) => string; short: 
   const unit = (value: number, name: Parameters<typeof formatUnit>[1]): string => formatUnit(value, name, messages.units, messages.unitSeparator);
   const badgeUnit = (value: number, name: Parameters<typeof formatUnit>[1]): string => formatUnit(value, name, messages.badgeUnits, "");
 
-  return { long: ms => formatDuration(ms, unit), short: ms => formatCompact(ms, badgeUnit) };
+  // The button is refreshed once a minute, so it never shows seconds, which would look stuck.
+  return { long: ms => (ms < MINUTE ? messages.lessThanMinute : formatDuration(ms, unit)), short: ms => formatCompact(ms, badgeUnit) };
 }
 
 /**

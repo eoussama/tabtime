@@ -128,7 +128,7 @@
             </DropdownMenu.Trigger>
           {/snippet}
         </Tooltip.Trigger>
-        <DropdownMenu.Content align="end" class="w-auto min-w-52">
+        <DropdownMenu.Content align="end" class="w-auto max-w-60 min-w-44">
           {@render menu(tab)}
         </DropdownMenu.Content>
       </DropdownMenu.Root>

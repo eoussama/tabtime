@@ -104,7 +104,7 @@ describe("toolbar service", () => {
     expect(await browser.action.getTitle({ tabId: 1 })).toContain("55m on a.com today, of a 30m daily limit");
     expect(await browser.action.getBadgeText({ tabId: 1 })).toBe("55m");
     expect(await browser.action.getBadgeText({ tabId: 4 })).toBe("");
-    expect(await browser.action.getTitle({ tabId: 5 })).toContain("0s on b.com today");
+    expect(await browser.action.getTitle({ tabId: 5 })).toContain("less than a minute on b.com today");
     expect(await browser.action.getTitle({ tabId: 4 })).toBe("TabTime");
     expect(await browser.action.getTitle({ tabId: 3 })).not.toContain("TabTime\n");
   });

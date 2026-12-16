@@ -214,7 +214,7 @@ test("tells the current tab's age and visits in the toolbar button's tooltip", a
     return api.action.getTitle({ tabId: tab.id });
   });
 
-  await expect.poll(title).toMatch(/^TabTime\nOpen for \d+s\nOpened today at .+\n(Not visited yet|Visited once.*)\n\d+s on localhost today$/);
+  await expect.poll(title).toMatch(/^TabTime\nOpen for less than a minute\nOpened today at .+\n(Not visited yet|Visited once.*)\nless than a minute on localhost today$/);
 });
 
 test("sets a daily limit for a site and a reminder for a tab from the row menu", async ({ context, openPopup }) => {

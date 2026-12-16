@@ -25,6 +25,7 @@ export const en = {
   // Dates and durations
   units: UNITS,
   unitSeparator: "",
+  lessThanMinute: "less than a minute",
   // One letter per unit and no space, so the toolbar number stays within its four characters.
   badgeUnits: { s: "s", m: "m", h: "h", d: "d", y: "y" },
   ago: (duration: string): string => `${duration} ago`,

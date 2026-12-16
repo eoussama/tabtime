@@ -21,6 +21,7 @@ export const de: TMessages = {
 
   units: UNITS,
   unitSeparator: "",
+  lessThanMinute: "weniger als eine Minute",
   badgeUnits: { s: "s", m: "m", h: "h", d: "T", y: "J" },
   ago: duration => `vor ${duration}`,
   today: time => `heute um ${time}`,

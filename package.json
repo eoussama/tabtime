@@ -35,7 +35,7 @@
     "lint": "dx lint",
     "fix": "dx fix",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build:all && pnpm test:e2e",
+    "check": "pnpm audit && pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build:all && pnpm test:e2e",
     "postinstall": "wxt prepare",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

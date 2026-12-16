@@ -21,6 +21,7 @@ export const ptBR: TMessages = {
 
   units: UNITS,
   unitSeparator: "",
+  lessThanMinute: "menos de um minuto",
   badgeUnits: { s: "s", m: "m", h: "h", d: "d", y: "a" },
   ago: duration => `há ${duration}`,
   today: time => `hoje às ${time}`,
