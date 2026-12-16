@@ -23,9 +23,11 @@ describe("weeks", () => {
     expect(sumDays(days, new Date(2026, 11, 13), 4)).toEqual({ time: 3, opened: 2, visits: 2, activeDays: 2 });
   });
 
-  it("recaps this week next to the last, with the top site and the busiest day", () => {
+  it("recaps this week so far next to the same days of the last, with the top site and the busiest day", () => {
     const days = {
       "2026-12-08": { opened: 5, visits: 5, time: HOUR },
+      // Later in last week than today is in this one, so it is left out of the comparison.
+      "2026-12-11": { opened: 50, visits: 50, time: 9 * HOUR },
       "2026-12-14": { opened: 2, visits: 3, time: 2 * HOUR },
       "2026-12-15": { opened: 9, visits: 9 },
       "2026-12-16": { opened: 1, visits: 1, time: 3 * HOUR },

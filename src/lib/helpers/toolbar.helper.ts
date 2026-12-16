@@ -67,8 +67,9 @@ export type TBadge = {
  */
 function durations(messages: TMessages): { long: (ms: number) => string; short: (ms: number) => string } {
   const unit = (value: number, name: Parameters<typeof formatUnit>[1]): string => formatUnit(value, name, messages.units, messages.unitSeparator);
+  const badgeUnit = (value: number, name: Parameters<typeof formatUnit>[1]): string => formatUnit(value, name, messages.badgeUnits, "");
 
-  return { long: ms => formatDuration(ms, unit), short: ms => formatCompact(ms, unit) };
+  return { long: ms => formatDuration(ms, unit), short: ms => formatCompact(ms, badgeUnit) };
 }
 
 /**

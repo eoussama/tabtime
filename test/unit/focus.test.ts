@@ -290,8 +290,8 @@ describe("history service", () => {
     expect(await claimDaily("x", TODAY)).toBe(true);
   });
 
-  it("clears timelines with the activity", async () => {
-    await browser.storage.local.set({ [`timeline:${TODAY}`]: [["a.com", 1, 2]], limitsReached: { "a.com": TODAY } });
+  it("clears timelines and the running stretch with the activity", async () => {
+    await browser.storage.local.set({ [`timeline:${TODAY}`]: [["a.com", 1, 2]], limitsReached: { "a.com": TODAY }, focus: focus() });
     await clearActivity();
 
     const data = await browser.storage.local.get(null);

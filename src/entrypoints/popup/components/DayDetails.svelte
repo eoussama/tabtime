@@ -77,12 +77,20 @@
       {#if day !== today}
         <Button variant="ghost" size="xs" onclick={() => onselect(today)}>{t.dayToday}</Button>
       {/if}
-      <Button variant="ghost" size="icon-sm" aria-label={t.dayPrevious} onclick={() => shift(-1)}>
-        <ChevronLeftIcon class="rtl:-scale-x-100" />
-      </Button>
-      <Button variant="ghost" size="icon-sm" aria-label={t.dayNext} disabled={day >= today} onclick={() => shift(1)}>
-        <ChevronRightIcon class="rtl:-scale-x-100" />
-      </Button>
+      <Tooltip.Trigger tether={tooltip} payload={t.dayPrevious} onclick={() => shift(-1)}>
+        {#snippet child({ props })}
+          <Button {...props} variant="ghost" size="icon-sm" aria-label={t.dayPrevious}>
+            <ChevronLeftIcon class="rtl:-scale-x-100" />
+          </Button>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Trigger tether={tooltip} payload={t.dayNext} disabled={day >= today} onclick={() => shift(1)}>
+        {#snippet child({ props })}
+          <Button {...props} variant="ghost" size="icon-sm" aria-label={t.dayNext}>
+            <ChevronRightIcon class="rtl:-scale-x-100" />
+          </Button>
+        {/snippet}
+      </Tooltip.Trigger>
     </div>
   </div>
 

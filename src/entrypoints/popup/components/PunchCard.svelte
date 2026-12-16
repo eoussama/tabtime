@@ -15,6 +15,8 @@
 
   const LEVELS = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"];
 
+  let hovered = $state<{ row: number; hour: number; value: number } | null>(null);
+
   const t = $derived(i18n.t);
   const grid = $derived(buildPunchCard(timelines, settings.weekStart));
   const max = $derived(Math.max(0, ...grid.flat()));
@@ -22,7 +24,8 @@
 
   // Weekday names in the order of the rows. January 4, 2026 is a Sunday.
   const weekdays = $derived(Array.from({ length: 7 }, (_, row) => getDateFormat(i18n.locale, { weekday: "short" }).format(new Date(2026, 0, 4 + ((row + settings.weekStart) % 7)))));
-  const hours = $derived([0, 6, 12, 18].map(hour => ({ hour, label: getDateFormat(i18n.locale, { hour: "numeric" }).format(new Date(2026, 0, 1, hour)) })));
+  const hourFormat = $derived(getDateFormat(i18n.locale, { hour: "numeric" }));
+  const hours = $derived([0, 6, 12, 18].map(hour => ({ hour, label: hourFormat.format(new Date(2026, 0, 1, hour)) })));
 
   // Four levels between nothing and the busiest hour.
   function levelOf(value: number): string {
@@ -42,7 +45,7 @@
         <span class="flex items-center">{weekdays[index]}</span>
         <div class="grid grid-cols-24 gap-0.5">
           {#each row as value, hour (hour)}
-            <i class="block aspect-square rounded-[2px] {levelOf(value)}" title={value > 0 ? `${weekdays[index]} ${hours.find(entry => entry.hour === hour)?.label ?? hour} · ${fmt.duration(value)}` : undefined}></i>
+            <i role="presentation" class="block aspect-square rounded-[2px] {levelOf(value)}" onpointerenter={() => (hovered = { row: index, hour, value })} onpointerleave={() => (hovered = null)}></i>
           {/each}
         </div>
       {/each}
@@ -53,5 +56,13 @@
         {/each}
       </div>
     </div>
+
+    <p class="mt-2 h-4 truncate text-xs text-muted-foreground">
+      {#if hovered}
+        <strong class="font-medium text-foreground">{weekdays[hovered.row]} {hourFormat.format(new Date(2026, 0, 1, hovered.hour))}</strong> · {hovered.value > 0 ? fmt.duration(hovered.value) : t.noActivity}
+      {:else}
+        {t.punchHover}
+      {/if}
+    </p>
   {/if}
 </section>

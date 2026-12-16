@@ -205,6 +205,13 @@
   }
 
   async function remindIn(tab: TTabView, delay: number): Promise<void> {
+    // A reminder shows as a notification, so it would never show with them off.
+    if (!settings.current.notifications) {
+      toast.show(t.reminderNeedsNotifications);
+
+      return;
+    }
+
     await setReminder(tab.id, delay);
     toast.show(t.reminderSet(fmt.span(delay)));
     onrefresh();

@@ -25,6 +25,8 @@ export const en = {
   // Dates and durations
   units: UNITS,
   unitSeparator: "",
+  // One letter per unit and no space, so the toolbar number stays within its four characters.
+  badgeUnits: { s: "s", m: "m", h: "h", d: "d", y: "y" },
   ago: (duration: string): string => `${duration} ago`,
   today: (time: string): string => `today at ${time}`,
   yesterday: (time: string): string => `yesterday at ${time}`,
@@ -254,6 +256,9 @@ export const en = {
   importReplace: "Replace",
   importDone: "Your history and settings were restored.",
   importFailed: "The backup could not be restored.",
+  reminderNeedsNotifications: "Notifications are off in the settings, so reminders can't show.",
+  punchHover: "Point at an hour to see its time.",
+  peakUnknown: "Not noted that day",
 
   // Settings
   appearance: "Appearance",

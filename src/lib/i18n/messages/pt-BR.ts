@@ -21,6 +21,7 @@ export const ptBR: TMessages = {
 
   units: UNITS,
   unitSeparator: "",
+  badgeUnits: { s: "s", m: "m", h: "h", d: "d", y: "a" },
   ago: duration => `há ${duration}`,
   today: time => `hoje às ${time}`,
   yesterday: time => `ontem às ${time}`,
@@ -234,6 +235,9 @@ export const ptBR: TMessages = {
   importReplace: "Substituir",
   importDone: "Seu histórico e suas configurações foram restaurados.",
   importFailed: "Não foi possível restaurar o backup.",
+  reminderNeedsNotifications: "As notificações estão desativadas nas configurações, então os lembretes não podem aparecer.",
+  punchHover: "Aponte para uma hora para ver o tempo dela.",
+  peakUnknown: "Não anotado nesse dia",
 
   appearance: "Aparência",
   theme: "Tema",

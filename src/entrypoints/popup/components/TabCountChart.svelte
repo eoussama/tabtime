@@ -18,6 +18,8 @@
 
   const DAYS = 30;
 
+  let hovered = $state<{ day: string; peak: number | null } | null>(null);
+
   const t = $derived(i18n.t);
   const series = $derived(peakSeries(days, fromDayKey(toDayKey(now)), DAYS));
   const known = $derived(series.filter(entry => entry.peak !== null).map(entry => entry.peak as number));
@@ -43,9 +45,11 @@
       {/if}
       {#each series as entry (entry.day)}
         <span
+          role="presentation"
           class={cn("min-w-0 flex-1 rounded-t-[2px]", entry.peak === null ? "h-px bg-muted" : cap > 0 && entry.peak > cap ? "bg-amber-500" : "bg-heat-3")}
           style:height={entry.peak === null ? undefined : `${Math.max(4, (entry.peak / max) * 100)}%`}
-          title={entry.peak === null ? undefined : `${dayFormat.format(fromDayKey(entry.day))} · ${t.peakDay(entry.peak)}`}
+          onpointerenter={() => (hovered = entry)}
+          onpointerleave={() => (hovered = null)}
         ></span>
       {/each}
     </div>
@@ -53,5 +57,11 @@
       <span>{dayFormat.format(fromDayKey(series[0]!.day))}</span>
       <span>{dayFormat.format(fromDayKey(series.at(-1)!.day))}</span>
     </div>
+
+    <p class="mt-1 h-4 truncate text-xs text-muted-foreground">
+      {#if hovered}
+        <strong class="font-medium text-foreground">{dayFormat.format(fromDayKey(hovered.day))}</strong> · {hovered.peak === null ? t.peakUnknown : t.peakDay(hovered.peak)}
+      {/if}
+    </p>
   {/if}
 </section>

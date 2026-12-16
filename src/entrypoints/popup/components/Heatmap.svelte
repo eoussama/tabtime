@@ -8,12 +8,15 @@
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
   import { Button } from "@/lib/components/ui/button";
+  import * as Tooltip from "@/lib/components/ui/tooltip";
   import { HEATMAP_WEEKS } from "@/lib/constants/tracking.constant";
   import { addDays, fromDayKey, toDayKey } from "@/lib/helpers/date.helper";
   import { buildHeatmap } from "@/lib/helpers/heatmap.helper";
   import { getDateFormat } from "@/lib/i18n/format";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
   import { cn } from "@/lib/utils";
+
+  import { tooltip } from "../tooltip";
 
 
 
@@ -118,12 +121,20 @@
 <div class="mb-3 flex h-7 items-center justify-between gap-2">
   <span class="truncate text-xs text-muted-foreground">{range}</span>
   <div class="flex flex-none items-center">
-    <Button variant="ghost" size="icon-sm" disabled={page >= PAGES - 1} aria-label={t.heatmapEarlier} onclick={() => (page += 1)}>
-      <ChevronLeftIcon class="rtl:-scale-x-100" />
-    </Button>
-    <Button variant="ghost" size="icon-sm" disabled={page === 0} aria-label={t.heatmapLater} onclick={() => (page -= 1)}>
-      <ChevronRightIcon class="rtl:-scale-x-100" />
-    </Button>
+    <Tooltip.Trigger tether={tooltip} payload={t.heatmapEarlier} disabled={page >= PAGES - 1} onclick={() => (page += 1)}>
+      {#snippet child({ props })}
+        <Button {...props} variant="ghost" size="icon-sm" aria-label={t.heatmapEarlier}>
+          <ChevronLeftIcon class="rtl:-scale-x-100" />
+        </Button>
+      {/snippet}
+    </Tooltip.Trigger>
+    <Tooltip.Trigger tether={tooltip} payload={t.heatmapLater} disabled={page === 0} onclick={() => (page -= 1)}>
+      {#snippet child({ props })}
+        <Button {...props} variant="ghost" size="icon-sm" aria-label={t.heatmapLater}>
+          <ChevronRightIcon class="rtl:-scale-x-100" />
+        </Button>
+      {/snippet}
+    </Tooltip.Trigger>
   </div>
 </div>
 

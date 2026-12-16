@@ -6,9 +6,9 @@ import { describe, it } from "vitest";
 import { CLOSED_LIMIT, CLOSED_TTL } from "../../src/lib/constants/tracking.constant.ts";
 import { rememberClosed, takeClosed, toMilliseconds } from "../../src/lib/helpers/closed.helper.ts";
 import { formatMoment } from "../../src/lib/helpers/date.helper.ts";
-import { formatDuration } from "../../src/lib/helpers/duration.helper.ts";
+import { formatCompact, formatDuration } from "../../src/lib/helpers/duration.helper.ts";
 import { CATALOGS } from "../../src/lib/i18n/catalogs.ts";
-import { describeRank, plural } from "../../src/lib/i18n/format.ts";
+import { describeRank, formatUnit, plural } from "../../src/lib/i18n/format.ts";
 import { getDirection, LOCALES, matchLocale, resolveLocale } from "../../src/lib/i18n/locales.ts";
 import { en } from "../../src/lib/i18n/messages/en.ts";
 import { unitsOf } from "./fakes.ts";
@@ -105,6 +105,21 @@ describe("catalogs", () => {
       }
     });
   }
+
+  it("keeps the toolbar number within four characters in every language", () => {
+    const HOUR = 60 * 60 * 1000;
+
+    for (const locale of LOCALES) {
+      const messages = CATALOGS[locale];
+      const unit = (value: number, name: Parameters<typeof formatUnit>[1]) => formatUnit(value, name, messages.badgeUnits, "");
+
+      for (const ms of [59 * 60 * 1000, 23 * HOUR, 364 * 24 * HOUR, 9 * 365 * 24 * HOUR]) {
+        const text = formatCompact(ms, unit);
+
+        assert.ok([...text].length <= 4, `${locale} badge "${text}" is too long`);
+      }
+    }
+  });
 
   it("ranks tabs in English", () => {
     const rank = (position: number, count: number) => describeRank("en", position, count, en.rankWords);

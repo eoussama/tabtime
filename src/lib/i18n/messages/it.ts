@@ -21,6 +21,7 @@ export const it: TMessages = {
 
   units: UNITS,
   unitSeparator: "",
+  badgeUnits: { s: "s", m: "m", h: "h", d: "g", y: "a" },
   ago: duration => `${duration} fa`,
   today: time => `oggi alle ${time}`,
   yesterday: time => `ieri alle ${time}`,
@@ -234,6 +235,9 @@ export const it: TMessages = {
   importReplace: "Sostituisci",
   importDone: "Cronologia e impostazioni ripristinate.",
   importFailed: "Non è stato possibile ripristinare il backup.",
+  reminderNeedsNotifications: "Le notifiche sono disattivate nelle impostazioni, quindi i promemoria non possono apparire.",
+  punchHover: "Punta un'ora per vederne il tempo.",
+  peakUnknown: "Non annotato quel giorno",
 
   appearance: "Aspetto",
   theme: "Tema",

@@ -21,6 +21,7 @@ export const ar: TMessages = {
 
   units: UNITS,
   unitSeparator: " ",
+  badgeUnits: { s: "ث", m: "د", h: "س", d: "ي", y: "سنة" },
   ago: duration => `منذ ${duration}`,
   today: time => `اليوم في ${time}`,
   yesterday: time => `أمس في ${time}`,
@@ -328,6 +329,9 @@ export const ar: TMessages = {
   importReplace: "استبدال",
   importDone: "تمت استعادة سجلك وإعداداتك.",
   importFailed: "تعذّرت استعادة النسخة الاحتياطية.",
+  reminderNeedsNotifications: "الإشعارات متوقفة في الإعدادات، لذا لا يمكن عرض التذكيرات.",
+  punchHover: "أشر إلى ساعة لرؤية وقتها.",
+  peakUnknown: "لم يُسجَّل في ذلك اليوم",
 
   appearance: "المظهر",
   theme: "السمة",

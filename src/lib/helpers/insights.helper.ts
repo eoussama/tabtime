@@ -20,7 +20,7 @@ export type TTotals = {
 
 /**
  * @description
- * This week next to the week before
+ * This week so far next to the same days of the week before
  */
 export type TWeekRecap = {
   current: TTotals;
@@ -133,7 +133,7 @@ export function sumDays(days: TDays, from: Date, count: number): TTotals {
 
 /**
  * @description
- * Sum up this week next to the week before. The current week runs up to today.
+ * Sum up this week so far next to the same days of the week before
  *
  * @param days - The overall daily counts
  * @param sites - The sites, with their own daily counts
@@ -178,7 +178,8 @@ export function summarizeWeek(days: TDays, sites: ReadonlyArray<TSite>, today: D
 
   return {
     current: sumDays(days, start, elapsed),
-    previous: sumDays(days, addDays(start, -7), 7),
+    // The same days of last week, so a week in progress is not measured against a full one.
+    previous: sumDays(days, addDays(start, -7), elapsed),
     topSite,
     busiestDay,
   };

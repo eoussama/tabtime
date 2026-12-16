@@ -69,6 +69,8 @@ export async function clearActivity(): Promise<void> {
     STORAGE_KEYS.activity,
     STORAGE_KEYS.closed,
     STORAGE_KEYS.limitsReached,
+    // The stretch running now would write the time before the clear back when it ends.
+    STORAGE_KEYS.focus,
     ...data.sites.map(site => siteKey(site.host)),
     ...Object.keys(data.timelines).map(timelineKey),
   ]);

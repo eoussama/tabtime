@@ -33,6 +33,7 @@ TabTime does not store page titles, page contents, form data, cookies or anythin
 - **Alarms**: to check once a minute which site is in front of you, to put tabs to sleep, and to time reminders and daily limits.
 - **Idle**: to stop counting time on sites when you have not used the mouse or keyboard for a while. TabTime only learns whether you are active, idle or locked, nothing else.
 - **Notifications**: to tell you when a site reaches its daily limit, and to show your reminders. They can be turned off in the settings.
+- **Unlimited storage** (Edge and Chrome): so a year of timelines fits on your device. These browsers otherwise cap an extension's storage at 10 MB. It does not change where the data is kept.
 
 ## Backups
 

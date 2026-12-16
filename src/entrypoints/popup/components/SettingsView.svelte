@@ -15,6 +15,7 @@
   import { Button } from "@/lib/components/ui/button";
   import { Switch } from "@/lib/components/ui/switch";
   import * as ToggleGroup from "@/lib/components/ui/toggle-group";
+  import * as Tooltip from "@/lib/components/ui/tooltip";
   import { BADGE_MODES, FORGOTTEN_CHOICES, IDLE_CHOICES, LIMIT_CHOICES, SLEEP_CHOICES, TAB_CAP_CHOICES, TIMELINE_CHOICES, WEEK_STARTS } from "@/lib/constants/settings.constant";
   import { DAY } from "@/lib/constants/time.constant";
   import { STORAGE_KEYS } from "@/lib/constants/tracking.constant";
@@ -26,6 +27,7 @@
   import { watchStorage } from "@/lib/services/snapshot.service";
   import { fmt, i18n, settings } from "@/lib/state/settings.svelte";
 
+  import { tooltip } from "../tooltip";
   import ChoiceSelect from "./ChoiceSelect.svelte";
   import DataSection from "./DataSection.svelte";
   import Logo from "./Logo.svelte";
@@ -241,9 +243,13 @@
             <span class="min-w-0 truncate" dir="ltr">{host}</span>
             <span class="flex flex-none items-center gap-1">
               <ChoiceSelect value={limit} options={limitOptions(limit)} label={t.dailyLimitFor(host)} onchange={value => void writeLimit(host, value)} class="w-36" />
-              <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-destructive" aria-label={t.removeLimitNamed(host)} onclick={() => void writeLimit(host, null)}>
-                <TrashIcon />
-              </Button>
+              <Tooltip.Trigger tether={tooltip} payload={t.limitRemove} onclick={() => void writeLimit(host, null)}>
+                {#snippet child({ props })}
+                  <Button {...props} variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-destructive" aria-label={t.removeLimitNamed(host)}>
+                    <TrashIcon />
+                  </Button>
+                {/snippet}
+              </Tooltip.Trigger>
             </span>
           </li>
         {/each}

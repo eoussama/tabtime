@@ -16,7 +16,8 @@ export default defineConfig({
     description: "__MSG_extDescription__",
     default_locale: "en",
     homepage_url: "https://github.com/eoussama/tabtime",
-    permissions: ["tabs", "storage", "sessions", "alarms", "idle", "notifications"],
+    // Chromium caps extension storage at 10 MB, which a year of timelines can pass. Firefox has no such cap.
+    permissions: ["tabs", "storage", "sessions", "alarms", "idle", "notifications", ...(browser === "firefox" ? [] : ["unlimitedStorage"])],
     action: {
       default_title: "TabTime",
     },

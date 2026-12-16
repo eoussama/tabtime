@@ -32,7 +32,8 @@
   let site = $state.raw<TNullable<TSite>>(null);
   let focus = $state.raw<TNullable<TFocus>>(null);
 
-  const today = $derived(tab.host ? getTimeToday(tab.host, site, focus, now) : 0);
+  // The site read for the previous tab is ignored until this tab's is in.
+  const today = $derived(tab.host ? getTimeToday(tab.host, site?.host === tab.host ? site : null, focus, now) : 0);
   const over = $derived(limit !== null && today >= limit);
 
   // The time on the tab's site today, read again when the site or the site in front changes.
