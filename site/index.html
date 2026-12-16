@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabTime: how long has that tab been open?</title>
+<meta name="description" content="TabTime is a free browser extension for Edge, Chrome and Firefox that shows how long each tab has been open and how much time you spend on each site. Everything stays on your device.">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://tabtime.ouss.es/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tabtime.ouss.es/">
+<meta property="og:title" content="TabTime: how long has that tab been open?">
+<meta property="og:description" content="Tab ages, time on sites, daily limits and a heatmap of your browsing, all on your device.">
+<meta property="og:image" content="https://tabtime.ouss.es/thumbnail.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="chrome">
+  <nav class="strip" aria-label="Sections">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <a class="tab" href="#intro" data-for="intro" aria-current="true"><span class="fav" style="background:var(--c-intro)"><img src="logo.svg" alt="" width="18" height="18"></span><span class="name">TabTime</span><span class="age">0s</span></a>
+    <a class="tab" href="#ages" data-for="ages"><span class="fav" style="background:var(--c-ages)">A</span><span class="name">Tab ages</span><span class="age">0s</span></a>
+    <a class="tab" href="#activity" data-for="activity"><span class="fav" style="background:var(--c-activity)">D</span><span class="name">Your days</span><span class="age">0s</span></a>
+    <a class="tab" href="#limits" data-for="limits"><span class="fav" style="background:var(--c-limits)">L</span><span class="name">Limits</span><span class="age">0s</span></a>
+    <a class="tab" href="#privacy" data-for="privacy"><span class="fav" style="background:var(--c-privacy)">P</span><span class="name">Privacy</span><span class="age">0s</span></a>
+    <a class="tab" href="#install" data-for="install"><span class="fav" style="background:var(--c-install)">+</span><span class="name">Install</span><span class="age">0s</span></a>
+  </nav>
+  <div class="bar">
+    <div class="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>tabtime.ouss.es</b><span id="hash"></span></span></div>
+    <a class="button-tt" href="#install" aria-label="TabTime: install"><img src="logo.svg" alt="" width="22" height="22"><span class="badge" id="badge">0s</span></a>
+  </div>
+  <div class="visit" id="visit" aria-hidden="true"></div>
+</header>
+
+<main>
+  <section class="hero" id="intro" data-color="var(--c-intro)">
+    <div class="wrap split">
+      <div>
+        <p class="kicker"><i style="background:var(--c-intro)"></i>A browser extension for Edge, Chrome and Firefox</p>
+        <h1>How long has that tab been open?</h1>
+        <p class="this">This one has been open for <span class="chip" id="here">0s</span>. TabTime tells you that for every tab, and how long you really spend on each site.</p>
+        <div class="actions">
+          <a class="btn primary" href="#install">Add TabTime to your browser</a>
+          <a class="btn ghost" href="#trailer" id="watch"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1.5v13l12-6.5z" fill="currentColor"/></svg>Watch the trailer</a>
+        </div>
+      </div>
+      <div>
+        <div class="trailer" id="trailer">
+          <button type="button" aria-label="Play the TabTime trailer, 45 seconds. It plays from YouTube.">
+            <img src="thumbnail.jpg" alt="" width="1280" height="720">
+            <span class="play"><svg width="26" height="30" viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1.5v13l12-6.5z" fill="#fff"/></svg></span>
+          </button>
+        </div>
+        <p class="demo-note">45 seconds. It plays from YouTube, which loads only when you press play.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ages" data-color="var(--c-ages)">
+    <div class="wrap split">
+      <div>
+        <p class="kicker"><i style="background:var(--c-ages)"></i>Tab ages</p>
+        <h2>Every tab.<br>Its age.<br><span class="g">Live.</span></h2>
+        <p class="lead">Click the TabTime button and see every open tab with how long it has been open, the oldest ones picked out. Try the filters and the sort on the right: it works like the real thing.</p>
+        <div class="list">
+          <div><i style="background:var(--c-ages)"></i><p><b>The tab you are on</b><span>When it was opened, how many times you went back to it, how it ranks among the others, and your time on its site today.</span></p></div>
+          <div><i style="background:var(--c-ages)"></i><p><b>Search, filters and sorting</b><span>Find tabs by title or address as you type. Show only the tabs you haven't visited for a while, duplicates, kept, pinned, playing, sleeping or with a reminder. Sort by recent visits, age or visits.</span></p></div>
+          <div><i style="background:var(--c-ages)"></i><p><b>Tidy up in one go</b><span>Close every tab you haven't visited for a while, or every extra copy of a page, in one click. Undo brings them back where they were, with their age.</span></p></div>
+          <div><i style="background:var(--c-ages)"></i><p><b>Keep, sleep and reopen</b><span>Keep a tab open so it is never closed from TabTime. Put tabs to sleep to free memory. Reopen tabs and windows you closed, with their age.</span></p></div>
+        </div>
+      </div>
+      <div>
+        <div class="popup" id="demo">
+          <div class="popup-head">
+            <img src="logo.svg" alt="" width="30" height="30"><b>TabTime</b>
+            <label class="sr" for="sort">Sort tabs</label>
+            <select id="sort">
+              <option value="recent">Recently visited</option>
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+              <option value="visits">Most visited</option>
+            </select>
+          </div>
+          <div class="filters" role="group" aria-label="Filter tabs">
+            <button type="button" data-filter="all" aria-pressed="true">All<small data-count="all"></small></button>
+            <button type="button" data-filter="forgotten" aria-pressed="false">Not visited in 7 days<small data-count="forgotten"></small></button>
+            <button type="button" data-filter="duplicates" aria-pressed="false">Duplicates<small data-count="duplicates"></small></button>
+            <button type="button" data-filter="kept" aria-pressed="false">Kept<small data-count="kept"></small></button>
+            <button type="button" data-filter="pinned" aria-pressed="false">Pinned<small data-count="pinned"></small></button>
+          </div>
+          <div class="bulk" id="bulk"><span id="bulk-text"></span><button type="button" id="bulk-do"></button></div>
+          <ul class="rows" id="rows" aria-live="polite"></ul>
+          <div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="undo">Undo</button></div>
+        </div>
+        <p class="demo-note">A demo with sample tabs. Nothing here reads your real tabs.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="activity" data-color="var(--c-activity)">
+    <div class="wrap">
+      <p class="kicker"><i style="background:var(--c-activity)"></i>Your days</p>
+      <h2>Your day, hour by hour.<br><span class="g">Your year, day by day.</span></h2>
+      <p class="lead">TabTime counts the time each website is in front of you, and pauses when you step away. Then it shows you your browsing the way you lived it.</p>
+      <div class="stack">
+        <div class="panel">
+          <h3>Tuesday, 8 AM to 6 PM</h3>
+          <div class="day" id="day" aria-label="A sample day: sites in front of you, hour by hour"></div>
+          <div class="hours" aria-hidden="true"><span>8 AM</span><span>10 AM</span><span>12 PM</span><span>2 PM</span><span>4 PM</span><span>6 PM</span></div>
+          <div class="legend" id="legend"></div>
+          <div class="list two">
+            <div><i style="background:var(--c-activity)"></i><p><b>Every day, in order</b><span>Which sites, when, and for how long, with the time spent on each site that day.</span></p></div>
+            <div><i style="background:var(--c-activity)"></i><p><b>A weekly recap</b><span>Your time on sites this week against the last, the hours you browse most, and how many tabs you keep open.</span></p></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>A sample year</h3>
+          <div class="year-wrap" id="year-wrap"><div class="year" id="year" role="img" aria-label="A sample year of browsing, one square per day, brighter for more time on sites"></div></div>
+          <p class="year-info" id="year-info">Point at a day to see it.</p>
+          <div class="list two">
+            <div><i style="background:var(--c-activity)"></i><p><b>Back through the year</b><span>A heatmap of your activity, one square per day. Open any day to see its timeline.</span></p></div>
+            <div><i style="background:var(--c-activity)"></i><p><b>Yours to keep</b><span>Save your history to a file and restore it, or export each site's days as a spreadsheet.</span></p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits" data-color="var(--c-limits)">
+    <div class="wrap split">
+      <div>
+        <p class="kicker"><i style="background:var(--c-limits)"></i>Limits and reminders</p>
+        <h2>Set a limit.<br><span class="g">Get a nudge.</span></h2>
+        <p class="lead">Give a site a daily limit, and TabTime tells you when you reach it. The toolbar button turns amber, so you see it even with notifications off.</p>
+        <div class="list">
+          <div><i style="background:var(--c-limits)"></i><p><b>Reminders</b><span>Ask to be reminded of a tab in a few minutes or hours, and TabTime brings it back to you.</span></p></div>
+          <div><i style="background:var(--c-limits)"></i><p><b>A toolbar button that counts</b><span>Its number shows the tab's age, your time on its site today or how many tabs are open, and it can warn you when there are too many.</span></p></div>
+        </div>
+      </div>
+      <div class="panel limit-ui" id="limit-demo">
+        <div class="limit-pick" role="group" aria-label="Daily limit for youtube.com">Daily limit for youtube.com:
+          <button type="button" data-limit="15" aria-pressed="false">15m</button>
+          <button type="button" data-limit="30" aria-pressed="true">30m</button>
+          <button type="button" data-limit="60" aria-pressed="false">1 hour</button>
+        </div>
+        <div class="meter">
+          <span>youtube.com</span>
+          <span class="track"><span class="fill" id="fill"></span><span class="mark" id="mark"></span></span>
+          <output id="spent">0m</output>
+        </div>
+        <p class="muted" style="font-size:14px">Time today, sped up for this demo.</p>
+        <div class="notify" id="notify" role="status"><img src="logo.svg" alt="" width="42" height="42"><p><b id="notify-title">Daily limit reached on youtube.com</b><span id="notify-text">You spent 30m there today, and your limit is 30m.</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" data-color="var(--c-privacy)">
+    <div class="wrap split">
+      <div>
+        <p class="kicker"><i style="background:var(--c-privacy)"></i>Privacy</p>
+        <h2>Everything stays <span class="g">on your device.</span></h2>
+        <div class="claims"><p>No account.</p><p>No tracking.</p><p>Nothing sent anywhere.</p></div>
+        <p class="lead">TabTime keeps its records in the extension's storage on your computer. Private windows are never tracked. Activity older than a year is deleted, and you can clear it all at any time. <a href="privacy/">Read the privacy policy</a>.</p>
+      </div>
+      <div class="panel page-check">
+        <h3 style="margin:0">This page keeps the same promise</h3>
+        <p class="muted">Requests this page has made to other websites since you opened it:</p>
+        <p class="count" id="requests">0</p>
+        <ul>
+          <li>No cookies, no analytics, no ads.</li>
+          <li>The fonts and images are served from here.</li>
+          <li>The trailer comes from YouTube only if you press play, and the count above will show it.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" data-color="var(--c-install)">
+    <div class="wrap">
+      <p class="kicker"><i style="background:var(--c-install)"></i>Install</p>
+      <h2>Add TabTime<br>to your browser.</h2>
+      <p class="lead">Free, open source, and in seven languages: English, French, Arabic, Spanish, German, Italian and Brazilian Portuguese.</p>
+      <div class="stores" id="stores">
+        <div class="store" data-store="edge"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#38bdf8" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a2 2 0 0 1 2 2v3.5h1a2.5 2.5 0 0 1 0 5h-1V20a2 2 0 0 1-2 2h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a2 2 0 0 1-2-2v-3.5h1a2.5 2.5 0 0 0 0-5H2V8a2 2 0 0 1 2-2h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg><p><b>Microsoft Edge</b><span>Coming soon to Edge Add-ons</span></p></div>
+        <div class="store" data-store="chrome"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4ade80" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a2 2 0 0 1 2 2v3.5h1a2.5 2.5 0 0 1 0 5h-1V20a2 2 0 0 1-2 2h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a2 2 0 0 1-2-2v-3.5h1a2.5 2.5 0 0 0 0-5H2V8a2 2 0 0 1 2-2h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg><p><b>Google Chrome</b><span>Coming soon to the Chrome Web Store</span></p></div>
+        <div class="store" data-store="firefox"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f97316" d="M10 2.5a2.5 2.5 0 0 1 2.5 2.5v1H16a2 2 0 0 1 2 2v3.5h1a2.5 2.5 0 0 1 0 5h-1V20a2 2 0 0 1-2 2h-3.5v-1a2.5 2.5 0 0 0-5 0v1H4a2 2 0 0 1-2-2v-3.5h1a2.5 2.5 0 0 0 0-5H2V8a2 2 0 0 1 2-2h3.5V5A2.5 2.5 0 0 1 10 2.5z"/></svg><p><b>Mozilla Firefox</b><span>Coming soon to Firefox Add-ons</span></p></div>
+      </div>
+      <p class="source">Until then, you can build it from the source and load it yourself: <a href="https://github.com/eoussama/tabtime#installation">see how on GitHub</a>.</p>
+
+      <div class="recap panel">
+        <h3>Your visit to this page so far</h3>
+        <p>This is what TabTime does for every site: the time each part was in front of you, live. It lives only in this tab and is gone when you close it.</p>
+        <ol id="recap"></ol>
+      </div>
+
+      <div class="support">
+        <h2>Free, with no ads and no account.</h2>
+        <p>TabTime is made by one person, in the open. If it saves you from a 19-day-old tab, you can leave a tip to support it.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://to.ouss.es/tip">Leave a tip</a>
+          <a class="btn ghost" href="https://github.com/eoussama/tabtime">Star it on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#intro"><img src="logo.svg" alt="" width="28" height="28">TabTime</a>
+    <nav aria-label="Links">
+      <a href="privacy/">Privacy policy</a>
+      <a href="https://github.com/eoussama/tabtime">Source code</a>
+      <a href="https://github.com/eoussama/tabtime/issues">Report a problem</a>
+      <a href="https://github.com/eoussama/tabtime/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://to.ouss.es/tip">Leave a tip</a>
+    </nav>
+    <p>Made by Oussama Essamadi. MIT License. Fonts: Inter and Inter Tight, under the <a href="fonts/OFL.txt">SIL Open Font License</a>.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · TabTime</title>
+<meta name="description" content="TabTime keeps your browsing data on your device. What it stores, what it does not do, and how to delete it.">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="canonical" href="https://tabtime.ouss.es/privacy/">
+</head>
+<body>
+<header class="chrome">
+  <nav class="strip" aria-label="Pages">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <a class="tab" href="../"><span class="fav" style="background:var(--c-intro)"><img src="../logo.svg" alt="" width="18" height="18"></span><span class="name">TabTime</span></a>
+    <a class="tab" href="./" aria-current="true"><span class="fav" style="background:var(--c-privacy)">P</span><span class="name">Privacy policy</span></a>
+  </nav>
+  <div class="bar">
+    <div class="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>tabtime.ouss.es</b>/privacy</span></div>
+  </div>
+</header>
+
+<main class="wrap doc">
+  <h1>Privacy policy</h1>
+  <p class="intro">TabTime is built to keep your browsing data on your device.</p>
+
+  <h2>What TabTime stores</h2>
+  <p>To show how long your tabs have been open and how you browse, TabTime stores the following in the extension's local storage:</p>
+  <ul>
+    <li>For each open tab: its address, its position, when it was opened, when you last switched to it, how many times you did, and whether you chose to keep it open.</li>
+    <li>For each website you open, by host name only (for example <code>github.com</code>): how many times you opened it and switched to it, and how long it was in front of you, per day, and its icon address.</li>
+    <li>For the last year: how many sites you opened, tabs you switched to and time you spent on sites, and the most tabs you had open at once, per day.</li>
+    <li>For the last 30 days, or as long as you choose in the settings: a timeline of each day, made of the host names of the sites in front of you and when each stretch started and ended.</li>
+    <li>The site in front of you right now, and since when, so time keeps counting while the extension sleeps.</li>
+    <li>For up to 25 tabs you closed in the last day: the same details as an open tab, so reopening one brings back its age.</li>
+    <li>For the tabs of a window you closed, or of the browser when it quit: the same details, until a few minutes after the window is closed or the browser starts again, so restored tabs get their age back.</li>
+    <li>The daily time limits you set, by host name, and the day each one was last reached, so it is only announced once.</li>
+    <li>Your reminders, as browser alarms that hold the tab they are for and when they are due. They are dropped when the browser restarts.</li>
+    <li>Your settings, and the view and sort order the popup opens with.</li>
+  </ul>
+  <p>TabTime does not store page titles, page contents, form data, cookies or anything typed into pages. Notifications for reminders show the tab's title, read from the browser at that moment.</p>
+
+  <h2>What TabTime does not do</h2>
+  <ul>
+    <li>It does not send your data anywhere. The only network activity is the popup showing site icons, which your browser loads from the sites themselves, usually from its cache, without a referrer.</li>
+    <li>It does not use analytics, tracking or advertising.</li>
+    <li>It does not track tabs in private or incognito windows, and private windows never count toward time on sites.</li>
+  </ul>
+
+  <h2>Permissions</h2>
+  <ul>
+    <li><strong>Tabs</strong>: to read the address and title of open tabs, and to switch to, close, reopen or put to sleep a tab when you ask it to, or when the settings say so.</li>
+    <li><strong>Storage</strong>: to keep the data above on your device.</li>
+    <li><strong>Sessions</strong>: to list the tabs and windows you closed recently, and to reopen one when you ask it to.</li>
+    <li><strong>Alarms</strong>: to check once a minute which site is in front of you, to put tabs to sleep, and to time reminders and daily limits.</li>
+    <li><strong>Idle</strong>: to stop counting time on sites when you have not used the mouse or keyboard for a while. TabTime only learns whether you are active, idle or locked, nothing else.</li>
+    <li><strong>Notifications</strong>: to tell you when a site reaches its daily limit, and to show your reminders. They can be turned off in the settings.</li>
+    <li><strong>Unlimited storage</strong> (Edge and Chrome): so a year of timelines fits on your device. These browsers otherwise cap an extension's storage at 10 MB. It does not change where the data is kept.</li>
+  </ul>
+
+  <h2>Backups</h2>
+  <p>Backups are files you save yourself, from the settings page. They hold the history, the timelines, the daily limits and the settings described above, but not your open tabs. TabTime never uploads them; where they go is up to you.</p>
+
+  <h2>Retention and deletion</h2>
+  <p>Activity older than a year is deleted automatically, timelines after the number of days chosen in the settings, and the details of tabs closed more than a day ago after a day. The <strong>Clear activity</strong> button in the extension's Activity view deletes the activity history, the timelines and the details of closed tabs at any time. Removing the extension deletes all of its data.</p>
+
+  <h2>This website</h2>
+  <p>This policy is about the extension. This website, tabtime.ouss.es, sets no cookies, runs no analytics and serves its own fonts and images. It is hosted on GitHub Pages, and GitHub may keep logs of visits, such as IP addresses, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. The trailer on the home page comes from YouTube, through youtube-nocookie.com, and loads only when you press play.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy can be sent to <a href="mailto:hi@ouss.es">hi@ouss.es</a> or asked in the <a href="https://github.com/eoussama/tabtime/issues">issue tracker</a>.</p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../logo.svg" alt="" width="28" height="28">TabTime</a>
+    <nav aria-label="Links">
+      <a href="../">Home</a>
+      <a href="https://github.com/eoussama/tabtime">Source code</a>
+      <a href="https://github.com/eoussama/tabtime/issues">Report a problem</a>
+      <a href="https://to.ouss.es/tip">Leave a tip</a>
+    </nav>
+    <p>Made by Oussama Essamadi. MIT License.</p>
+  </div>
+</footer>
+</body>
+</html>
