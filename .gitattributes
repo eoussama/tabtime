@@ -3,3 +3,8 @@
 *.png binary
 *.ico binary
 *.zip binary
+
+# Count the repository as Svelte on GitHub: the TypeScript and JavaScript around the components would outweigh them.
+*.ts linguist-detectable=false
+*.js linguist-detectable=false
+*.mjs linguist-detectable=false
