@@ -27,7 +27,7 @@ Run `pnpm zip:edge` and upload `.output/tabtime-<version>-edge.zip`.
 
 The same answers as for Chrome:
 
-- **Single purpose:** "TabTime shows how long browser tabs have been open and how much time is spent on each site, and helps manage open tabs based on that."
+- **Single purpose:** the sentence in [chrome-web-store.md](chrome-web-store.md#single-purpose-description).
 - **Permission justifications:** the table in [chrome-web-store.md](chrome-web-store.md#permission-justifications).
 - **Remote code:** No.
 - **Data usage:** tick **Web history** only, for the same reasons as on Chrome.
@@ -40,7 +40,7 @@ Edge makes one listing per language in the package, and each needs its own descr
 | Field | What to enter |
 | --- | --- |
 | Extension name | Comes from the package: **TabTime**. |
-| Short description | Comes from the package, and can't be edited here: "Your browser tabs' history and analytics.", translated in each language. |
+| Short description | Comes from the package, and can't be edited here: it is `extDescription` in `public/_locales/<language>/messages.json`. |
 | Description | The matching file from [descriptions/](descriptions/): `en.md`, `fr.md`, `ar.md`, `es.md`, `de.md`, `it.md`, `pt-BR.md`. Between 250 and 10,000 characters. |
 | Extension logo | `icons/icon-300.png` |
 | Small promotional tile | `promo/small-tile-440x280.png` |

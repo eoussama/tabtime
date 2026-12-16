@@ -45,6 +45,17 @@ jobs:
     - name: Build and Package
       run: pnpm zip:all
 
+    # Firefox reviewers rebuild the add-on from the source archive, and reject it if anything differs.
+    - name: Rebuild Firefox From Its Sources
+      run: |
+        sources="$RUNNER_TEMP/sources"
+        mkdir -p "$sources"
+        unzip -q .output/*-sources.zip -d "$sources"
+        cd "$sources"
+        pnpm install --frozen-lockfile
+        pnpm build:firefox
+        diff -r .output/firefox-mv2 "$GITHUB_WORKSPACE/.output/firefox-mv2"
+
     - name: Install Browser
       run: pnpm exec playwright install --with-deps chromium
 

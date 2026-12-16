@@ -2,42 +2,59 @@
 (() => {
   "use strict";
 
-  // Store pages, filled in once the listings are live.
-  const STORES = { edge: null, chrome: null, firefox: null };
   const TRAILER = "https://www.youtube-nocookie.com/embed/N_UM1Z9FsPU?autoplay=1&rel=0";
 
   const MIN = 60;
   const HOUR = 3600;
   const DAY = 86400;
+  const WEEK = 7 * DAY;
+  const YEAR = 365 * DAY;
 
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const now = () => performance.now() / 1000;
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // Writes text only when it changed, so the one-second tick touches the page as little as it can.
+  const setText = (el, text) => {
+    if (el.textContent !== text) {
+      el.textContent = text;
+    }
+  };
 
-  // Durations, written the way the extension writes them.
+  // Durations and age colors, the way the extension writes them (src/lib/helpers/duration.helper.ts).
   function fmt(seconds) {
     const sec = Math.max(0, Math.floor(seconds));
+    const join = (major, minor, unit) => (minor > 0 ? `${major} ${minor}${unit}` : major);
 
-    if (sec < 60) {
+    if (sec < MIN) {
       return `${sec}s`;
     }
-
-    const m = Math.floor(sec / 60);
-
-    if (m < 60) {
-      return `${m}m`;
+    if (sec < HOUR) {
+      return `${Math.floor(sec / MIN)}m`;
+    }
+    if (sec < DAY) {
+      return join(`${Math.floor(sec / HOUR)}h`, Math.floor((sec % HOUR) / MIN), "m");
     }
 
-    const h = Math.floor(m / 60);
+    const days = Math.floor(sec / DAY);
 
-    if (h < 24) {
-      return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+    if (days < 10) {
+      return join(`${days}d`, Math.floor((sec % DAY) / HOUR), "h");
+    }
+    if (sec < YEAR) {
+      return `${days}d`;
     }
 
-    const d = Math.floor(h / 24);
+    return join(`${Math.floor(sec / YEAR)}y`, Math.floor((sec % YEAR) / DAY), "d");
+  }
 
-    return h % 24 && d < 7 ? `${d}d ${h % 24}h` : `${d}d`;
+  function ageLevel(sec) {
+    if (sec >= WEEK) {
+      return "weeks";
+    }
+
+    return sec >= DAY ? "days" : "";
   }
 
   // A small, steady hash, so the sample data and the tiles look the same on every visit.
@@ -54,10 +71,8 @@
   // ---------- This tab, and the sections as tabs ----------
   const tabs = new Map($$(".tab").map(t => [t.dataset.for, t]));
   const firstSeen = { intro: 0 };
-  const inFront = {};
+  // The visit's timeline: stretches of time, each with the section in front.
   const visit = [];
-  const NAMES = { intro: "TabTime", ages: "Tab ages", activity: "Your days", limits: "Limits", privacy: "Privacy", install: "Install" };
-  const colorOf = id => getComputedStyle(document.documentElement).getPropertyValue(`--c-${id}`).trim();
   let active = "intro";
   let since = now();
   let hidden = document.hidden;
@@ -65,11 +80,9 @@
   // Ends the current stretch of the visit's timeline.
   function close() {
     const t = now();
+    const last = visit.at(-1);
 
     if (!hidden) {
-      const last = visit.at(-1);
-
-      inFront[active] = (inFront[active] || 0) + (t - since);
       if (last && last.id === active) {
         last.d += t - since;
       }
@@ -105,7 +118,7 @@
     let most = -1;
 
     for (const e of entries) {
-      seen.set(e.target.id, e.intersectionRatio * e.target.offsetHeight);
+      seen.set(e.target.id, e.intersectionRect.height);
     }
     for (const [id, v] of seen) {
       if (v > most) {
@@ -118,51 +131,65 @@
 
   $$("main section").forEach(s => io.observe(s));
 
-  function tick() {
-    const t = now();
-    const age = fmt(t);
-    const live = hidden ? 0 : t - since;
+  // The recap rows, one per section, made once and updated in place.
+  const recap = new Map([...tabs.keys()].map((id) => {
+    const li = document.createElement("li");
+
+    li.style.setProperty("--c", `var(--c-${id})`);
+    li.hidden = true;
+    li.innerHTML = `<i></i><span>${tabs.get(id).querySelector(".name").textContent}</span><span class="track"><span></span></span><output></output>`;
+    $("#recap").append(li);
+
+    return [id, li];
+  }));
+
+  function drawVisit(live) {
+    const strip = $("#visit");
     const parts = visit.map(p => ({ ...p }));
     const last = parts.at(-1);
-    const strip = $("#visit");
 
-    $("#here").textContent = age;
-    $("#badge").textContent = age;
-    document.title = `${age} · TabTime: how long has that tab been open?`;
-    for (const [id, tab] of tabs) {
-      tab.querySelector(".age").textContent = id in firstSeen ? fmt(t - firstSeen[id]) : "new";
-    }
-
-    // The visit's timeline under the address bar.
     if (last && last.id === active) {
       last.d += live;
     }
     else {
       parts.push({ id: active, d: live });
     }
+
+    // The timeline under the address bar: only the newest stretch grows.
     while (strip.children.length < parts.length) {
-      strip.appendChild(document.createElement("span"));
-    }
-    while (strip.children.length > parts.length) {
-      strip.lastChild.remove();
-    }
-    parts.forEach((p, i) => {
-      strip.children[i].style.flexGrow = p.d;
-      strip.children[i].style.background = colorOf(p.id);
-    });
+      const span = document.createElement("span");
 
-    // The recap at the end: time in front, per part of the page.
-    const totals = Object.keys(NAMES)
-      .map(id => ({ id, d: (inFront[id] || 0) + (id === active ? live : 0) }))
-      .filter(p => p.d >= 1)
-      .sort((a, b) => b.d - a.d);
-    const max = Math.max(1, ...totals.map(p => p.d));
+      span.style.background = `var(--c-${parts[strip.children.length].id})`;
+      strip.append(span);
+    }
+    strip.lastChild.style.flexGrow = parts.at(-1).d;
+    if (parts.length > 1) {
+      strip.children[parts.length - 2].style.flexGrow = parts.at(-2).d;
+    }
 
-    $("#recap").innerHTML = totals.map(p => `<li><i style="background:${colorOf(p.id)}"></i><span>${NAMES[p.id]}</span><span class="track"><span style="width:${(p.d / max) * 100}%;background:${colorOf(p.id)}"></span></span><output>${fmt(p.d)}</output></li>`).join("");
+    // The recap: time in front per section, from the same timeline.
+    const totals = new Map();
+
+    for (const p of parts) {
+      totals.set(p.id, (totals.get(p.id) || 0) + p.d);
+    }
+
+    const max = Math.max(1, ...totals.values());
+    const order = [...totals].sort((a, b) => b[1] - a[1]);
+    const list = $("#recap");
+
+    for (const [id, d] of order) {
+      const li = recap.get(id);
+
+      li.hidden = d < 1;
+      li.querySelector(".track span").style.width = `${(d / max) * 100}%`;
+      setText(li.querySelector("output"), fmt(d));
+    }
+    // Rows move only when the order changes.
+    if (order.some(([id], i) => list.children[i] !== recap.get(id))) {
+      list.prepend(...order.map(([id]) => recap.get(id)));
+    }
   }
-
-  tick();
-  setInterval(tick, 1000);
 
   // ---------- The popup demo ----------
   const ROWS = [
@@ -190,53 +217,41 @@
   let sort = "recent";
   let armed = false;
   let undo = null;
+  const copies = r => r.page && open.filter(o => o.page === r.page).length > 1;
   const FILTERS = {
     all: () => true,
-    forgotten: r => r.last >= 7 * DAY,
-    duplicates: r => r.page && open.filter(o => o.page === r.page).length > 1,
+    forgotten: r => r.last >= WEEK,
+    duplicates: copies,
     kept: r => r.kept,
     pinned: r => r.pinned,
   };
-  const ageOf = r => (r.current ? now() - started : r.age + (now() - started));
-
-  // Which tabs the bulk button closes: never kept, pinned or current ones, and the oldest copy of a page stays.
-  function bulkTargets() {
-    if (filter === "forgotten") {
-      return open.filter(r => FILTERS.forgotten(r) && !r.kept && !r.pinned && !r.current);
-    }
-    if (filter === "duplicates") {
-      const oldest = {};
-
-      for (const r of open) {
-        if (r.page && (!oldest[r.page] || r.age > oldest[r.page].age)) {
-          oldest[r.page] = r;
-        }
-      }
-
-      return open.filter(r => r.page && FILTERS.duplicates(r) && oldest[r.page] !== r);
-    }
-
-    return [];
-  }
+  // The filters with a button that closes their tabs: which ones, what it says, and the note beside it.
+  // Like the extension, it never closes kept, pinned or current tabs, and the oldest copy of a page stays.
+  const BULK = {
+    forgotten: {
+      targets: () => open.filter(r => FILTERS.forgotten(r) && !r.kept && !r.pinned && !r.current),
+      label: n => `Close ${count(n, "tab", "tabs")}`,
+      note: "Kept, pinned and current tabs stay open.",
+    },
+    duplicates: {
+      targets: () => open.filter(r => copies(r) && open.some(o => o.page === r.page && o.age > r.age)),
+      label: n => `Close ${count(n, "extra copy", "extra copies")}`,
+      note: "The oldest copy of each page stays open.",
+    },
+  };
+  const ageOf = r => r.age + now() - started;
 
   function rowHtml(r) {
     const a = ageOf(r);
     const tags = (r.current ? "<span class=\"tag cur\">Current</span>" : "") + (r.kept ? "<span class=\"tag\">Kept</span>" : "") + (r.pinned ? "<span class=\"tag\">Pinned</span>" : "");
 
-    return `<li data-id="${r.id}"><span class="f" style="background:${r.c}">${r.l}</span><span class="t"><b>${r.t}</b><span>${r.u}${tags}</span></span><span class="age${a >= 7 * DAY ? " old" : ""}" data-age="${r.id}">${fmt(a)}</span></li>`;
-  }
-
-  function bulkLabel(n) {
-    if (armed) {
-      return "Click again to close";
-    }
-
-    return filter === "duplicates" ? `Close ${n} extra ${n === 1 ? "copy" : "copies"}` : `Close ${n} ${n === 1 ? "tab" : "tabs"}`;
+    return `<li data-id="${r.id}"><span class="f" style="background:${r.c}">${r.l}</span><span class="t"><b>${r.t}</b><span>${r.u}${tags}</span></span><span class="age ${ageLevel(a)}">${fmt(a)}</span></li>`;
   }
 
   function renderDemo() {
     const list = open.filter(FILTERS[filter]).sort(SORTS[sort]);
-    const targets = bulkTargets();
+    const bulk = BULK[filter];
+    const targets = bulk ? bulk.targets() : [];
 
     for (const b of $$(".filters button")) {
       const key = b.dataset.filter;
@@ -249,21 +264,22 @@
     $("#rows").innerHTML = list.length ? list.map(rowHtml).join("") : "<li class=\"muted\">Nothing here right now.</li>";
     $("#bulk").classList.toggle("on", targets.length > 0);
     if (targets.length) {
-      $("#bulk-text").textContent = filter === "duplicates" ? "The oldest copy of each page stays open." : "Kept, pinned and current tabs stay open.";
-      $("#bulk-do").textContent = bulkLabel(targets.length);
+      $("#bulk-text").textContent = bulk.note;
+      $("#bulk-do").textContent = armed ? "Click again to close" : bulk.label(targets.length);
     }
   }
 
-  // Ages tick without redrawing the list.
-  setInterval(() => {
-    for (const el of $$("[data-age]")) {
-      const r = open.find(o => o.id === +el.dataset.age);
+  // Ages tick with the rest of the page.
+  function drawAges() {
+    for (const li of $$("#rows li[data-id]")) {
+      const r = open.find(o => o.id === +li.dataset.id);
+      const el = li.querySelector(".age");
+      const a = ageOf(r);
 
-      if (r) {
-        el.textContent = fmt(ageOf(r));
-      }
+      setText(el, fmt(a));
+      el.className = `age ${ageLevel(a)}`;
     }
-  }, 1000);
+  }
 
   $(".filters").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-filter]");
@@ -287,7 +303,7 @@
       return;
     }
 
-    const targets = bulkTargets();
+    const targets = BULK[filter].targets();
 
     for (const r of targets) {
       $(`#rows li[data-id="${r.id}"]`)?.classList.add("gone");
@@ -299,7 +315,7 @@
       if (!open.some(FILTERS[filter])) {
         filter = "all";
       }
-      $("#toast-text").textContent = `Closed ${targets.length} ${targets.length === 1 ? "tab" : "tabs"}`;
+      $("#toast-text").textContent = `Closed ${count(targets.length, "tab", "tabs")}`;
       $("#toast").hidden = false;
       renderDemo();
     }, reduced ? 0 : 280);
@@ -314,11 +330,32 @@
   });
   renderDemo();
 
+  // ---------- Once a second ----------
+  function tick() {
+    const t = now();
+    const age = fmt(t);
+
+    // The browser tab shows its age even while it is in the background.
+    document.title = `${age} · TabTime: how long has that tab been open?`;
+    if (hidden) {
+      return;
+    }
+    setText($("#here"), age);
+    setText($("#badge"), age);
+    for (const [id, tab] of tabs) {
+      setText(tab.querySelector(".age"), id in firstSeen ? fmt(t - firstSeen[id]) : "new");
+    }
+    drawVisit(t - since);
+    drawAges();
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
   // ---------- A sample day and a sample year ----------
   const SITES = [["github.com", "#a3e635"], ["youtube.com", "#ef4444"], ["developer.mozilla.org", "#22d3ee"], ["svelte.dev", "#f97316"], ["Other sites", "#64748b"]];
   // Each stretch of the day: its width, and the site in front, if any.
   const DAY_PARTS = [[7, 0], [2, null], [10, 2], [3, 0], [2, null], [9, 1], [4, null], [12, 0], [6, 3], [4, 4], [9, 2], [6, null], [11, 0], [5, 1], [10, null]];
-  const LEVELS = ["#161d2c", "#14532d", "#15803d", "#22c55e", "#86efac"];
   const today = new Date();
   const cells = [];
 
@@ -340,9 +377,8 @@
 
     cells.push({ date, minutes, level: minutes === 0 ? 0 : Math.min(4, 1 + Math.floor(v * 4)) });
   }
-  $("#year").innerHTML = cells.map((c, i) => `<i data-i="${i}"></i>`).join("");
-  // On narrow screens the year scrolls; start at today.
-  $("#year-wrap").scrollLeft = $("#year-wrap").scrollWidth;
+  // Each day keeps its level and its week; the CSS colors them in once the year is in view.
+  $("#year").innerHTML = cells.map((c, i) => `<i data-i="${i}" data-l="${c.level}" style="--w:${Math.floor(i / 7)}"></i>`).join("");
 
   const dateText = d => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 
@@ -353,29 +389,16 @@
       $("#year-info").textContent = `${dateText(c.date)}: ${c.minutes ? `${fmt(c.minutes * 60)} on sites` : "no time on sites"}`;
     }
   });
-
-  // The year fills in, week by week, the first time it comes into view.
-  function fillYear() {
-    $$("#year i").forEach((el, i) => {
-      const paint = () => {
-        el.style.background = LEVELS[cells[i].level];
-      };
-
-      if (reduced) {
-        paint();
-      }
-      else {
-        setTimeout(paint, Math.floor(i / 7) * 18 + (i % 7) * 4);
-      }
-    });
-  }
-
   new IntersectionObserver((entries, obs) => {
     if (entries.some(e => e.isIntersecting)) {
-      fillYear();
+      $("#year").classList.add("on");
       obs.disconnect();
     }
   }, { threshold: 0.3 }).observe($("#year"));
+  // On narrow screens the year scrolls; start at today.
+  requestAnimationFrame(() => {
+    $("#year-wrap").scrollLeft = $("#year-wrap").scrollWidth;
+  });
 
   // ---------- The daily limit demo ----------
   let limit = 30;
@@ -388,8 +411,8 @@
     const reached = spent >= limit;
     const label = fmt(limit * 60);
 
-    $("#fill").style.width = `${(Math.min(spent, meterMax()) / meterMax()) * 100}%`;
-    $("#fill").style.background = reached ? "#f59e0b" : "#ef4444";
+    $("#fill").style.transform = `scaleX(${Math.min(spent, meterMax()) / meterMax()})`;
+    $("#fill").classList.toggle("reached", reached);
     $("#mark").style.left = `${(limit / meterMax()) * 100}%`;
     $("#spent").textContent = fmt(spent * 60);
     $("#notify-text").textContent = `You spent ${label} there today, and your limit is ${label}.`;
@@ -436,13 +459,16 @@
   }, { threshold: 0.4 }).observe($("#limit-demo"));
   drawLimit();
 
-  // ---------- Requests to other websites, counted honestly ----------
-  const foreign = new Set();
+  // ---------- Other websites this page contacted, counted honestly ----------
+  const origins = new Set();
 
-  function note(entry) {
+  function note(url) {
     try {
-      if (new URL(entry.name).origin !== location.origin) {
-        foreign.add(entry.name);
+      const origin = new URL(url).origin;
+
+      if (origin !== location.origin) {
+        origins.add(origin);
+        $("#requests").textContent = origins.size;
       }
     }
     catch {
@@ -450,21 +476,13 @@
     }
   }
 
-  function showCount() {
-    $("#requests").textContent = foreign.size;
-  }
-
-  performance.getEntriesByType("resource").forEach(note);
+  performance.getEntriesByType("resource").forEach(e => note(e.name));
   try {
-    new PerformanceObserver((list) => {
-      list.getEntries().forEach(note);
-      showCount();
-    }).observe({ type: "resource", buffered: true });
+    new PerformanceObserver(list => list.getEntries().forEach(e => note(e.name))).observe({ type: "resource", buffered: true });
   }
   catch {
     // Older browsers: the first count stands.
   }
-  showCount();
 
   // ---------- The trailer, from YouTube only on request ----------
   function play() {
@@ -477,12 +495,10 @@
     frame.src = TRAILER;
     frame.title = "TabTime trailer";
     frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     box.replaceChildren(frame);
-    // YouTube's own requests happen inside its frame, so count the frame itself.
-    foreign.add(TRAILER);
-    showCount();
+    // The player is a website this page contacted, even before the browser reports its frame.
+    note(TRAILER);
   }
 
   $("#trailer button").addEventListener("click", play);
@@ -492,72 +508,86 @@
     play();
   });
 
-  // ---------- Store links, once there are some ----------
-  for (const card of $$("[data-store]")) {
-    const url = STORES[card.dataset.store];
-
-    if (url) {
-      const a = document.createElement("a");
-
-      a.className = card.className;
-      a.href = url;
-      a.dataset.store = card.dataset.store;
-      a.innerHTML = card.innerHTML;
-      a.querySelector("span").textContent = "Add it for free";
-      card.replaceWith(a);
-    }
-  }
-
   // ---------- The field of tiles behind everything ----------
-  const canvas = $("#field");
-  const ctx = canvas.getContext("2d");
+  // Two layers that move slower than the page. Each is drawn once, a row of tiles taller than the screen,
+  // and slid by the compositor; it is redrawn only when a new row of tiles comes into view.
+  const green = getComputedStyle(document.documentElement).getPropertyValue("--green").trim();
+  const layers = [["#field-far", 0.25, 52, 0.07, 1], ["#field-near", 0.5, 88, 0.09, 2]].map(([sel, depth, pitch, alpha, seed]) => {
+    const canvas = $(sel);
+
+    return { canvas, ctx: canvas.getContext("2d"), depth, pitch, alpha, seed, row: null };
+  });
+  const pending = new Set();
   let width = 0;
   let height = 0;
-  let dpr = 1;
-  let queued = false;
 
-  function draw() {
-    queued = false;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#4ade80";
-    // Two layers that move slower than the page, each tile keyed to its place in the field, so nothing jumps.
-    for (const [depth, pitch, alpha, seed] of [[0.25, 52, 0.07, 1], [0.5, 88, 0.09, 2]]) {
-      const off = (scrollY * depth) % pitch;
-      const row0 = Math.floor((scrollY * depth) / pitch);
+  function paint(layer, row) {
+    const { ctx, pitch, alpha, seed } = layer;
 
-      for (let i = 0; i * pitch < width + pitch; i++) {
-        for (let j = -1; j * pitch < height + pitch; j++) {
-          const v = hash((row0 + j) * 7919 + i * 104729 + seed * 15485863);
+    layer.row = row;
+    ctx.clearRect(0, 0, width, height + pitch);
+    ctx.fillStyle = green;
+    for (let i = 0; i * pitch < width + pitch; i++) {
+      for (let j = 0; j * pitch < height + pitch; j++) {
+        const v = hash((row + j) * 7919 + i * 104729 + seed * 15485863);
 
-          if (v >= 0.86) {
-            ctx.globalAlpha = alpha * ((v - 0.86) / 0.14) * 1.8;
-            ctx.beginPath();
-            ctx.roundRect(i * pitch + pitch * 0.12, j * pitch - off + pitch * 0.12, pitch * 0.76, pitch * 0.76, pitch * 0.18);
-            ctx.fill();
-          }
+        if (v >= 0.86) {
+          ctx.globalAlpha = alpha * ((v - 0.86) / 0.14) * 1.8;
+          ctx.beginPath();
+          ctx.roundRect(i * pitch + pitch * 0.12, j * pitch + pitch * 0.12, pitch * 0.76, pitch * 0.76, pitch * 0.18);
+          ctx.fill();
         }
       }
     }
   }
 
+  function draw() {
+    for (const layer of layers) {
+      const y = scrollY * layer.depth;
+      const row = Math.floor(y / layer.pitch);
+
+      if (row !== layer.row) {
+        paint(layer, row);
+      }
+      layer.canvas.style.transform = `translate3d(0, ${-(y % layer.pitch)}px, 0)`;
+    }
+  }
+
+  // Sized once to the largest the screen gets, so the mobile address bar showing and hiding doesn't resize it.
   function size() {
-    dpr = Math.min(2, devicePixelRatio || 1);
-    width = innerWidth;
-    height = innerHeight;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    const w = innerWidth;
+    const h = Math.max(height, innerHeight, screen.height);
+
+    if (w === width && h === height) {
+      return;
+    }
+    width = w;
+    height = h;
+    for (const layer of layers) {
+      layer.canvas.width = width;
+      layer.canvas.height = height + layer.pitch;
+      layer.canvas.style.height = `${height + layer.pitch}px`;
+      layer.row = null;
+    }
     draw();
   }
 
-  addEventListener("resize", size);
+  // Runs each queued job once, on the next frame.
+  function queue(fn) {
+    if (!pending.size) {
+      requestAnimationFrame(() => {
+        const jobs = [...pending];
+
+        pending.clear();
+        jobs.forEach(job => job());
+      });
+    }
+    pending.add(fn);
+  }
+
+  addEventListener("resize", () => queue(size));
   if (!reduced) {
-    addEventListener("scroll", () => {
-      if (!queued) {
-        queued = true;
-        requestAnimationFrame(draw);
-      }
-    }, { passive: true });
+    addEventListener("scroll", () => queue(draw), { passive: true });
   }
   size();
 })();

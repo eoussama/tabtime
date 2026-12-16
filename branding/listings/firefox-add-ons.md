@@ -33,6 +33,8 @@ The manifest already declares that TabTime collects no data (`data_collection_pe
 
 ### Notes for reviewers
 
+The versions below are package.json's `engines` and `packageManager`; check them before each release.
+
 > TabTime is built with WXT (Vite and Svelte), so its code is bundled. The attached source rebuilds it:
 >
 > Requirements: Node.js 24 and pnpm 12.21.0, the version pinned in package.json's packageManager field. Any operating system works, including Ubuntu 24.04 on ARM64.

@@ -11,7 +11,7 @@ Run `pnpm zip` and upload `.output/tabtime-<version>-chrome.zip`.
 | Field | What to enter |
 | --- | --- |
 | Title | Comes from the package: **TabTime**. |
-| Summary | Comes from the package, and can't be edited here: "Your browser tabs' history and analytics." To change it, edit `extDescription` in `public/_locales/*/messages.json`, in all seven languages, at most 132 characters. |
+| Summary | Comes from the package, and can't be edited here: it is `extDescription` in `public/_locales/<language>/messages.json`, at most 132 characters. |
 | Description | Paste [descriptions/en.md](descriptions/en.md). Up to 16,000 characters. |
 | Category | **Workflow & Planning**. Chrome's categories no longer include "Productivity". |
 | Language | English. The other six languages come from the package; paste the matching file from [descriptions/](descriptions/) into each. |
