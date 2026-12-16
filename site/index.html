@@ -10,6 +10,7 @@
 <link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
 <link rel="canonical" href="https://tabtime.ouss.es/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tabtime.ouss.es/">
@@ -36,7 +37,7 @@
     <a class="tab" href="#activity" data-for="activity"><span class="fav" style="background:var(--c-activity)">D</span><span class="name">Your days</span><span class="age">0s</span></a>
     <a class="tab" href="#limits" data-for="limits"><span class="fav" style="background:var(--c-limits)">L</span><span class="name">Limits</span><span class="age">0s</span></a>
     <a class="tab" href="#privacy" data-for="privacy"><span class="fav" style="background:var(--c-privacy)">P</span><span class="name">Privacy</span><span class="age">0s</span></a>
-    <a class="tab" href="#install" data-for="install"><span class="fav" style="background:var(--c-install)">+</span><span class="name">Install</span><span class="age">0s</span></a>
+    <a class="tab" href="#install" data-for="install"><span class="fav" style="background:var(--c-install)">I</span><span class="name">Install</span><span class="age">0s</span></a>
   </nav>
   <div class="bar">
     <div class="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>tabtime.ouss.es</b><span id="hash"></span></span></div>
@@ -49,7 +50,6 @@
   <section class="hero" id="intro" style="--c: var(--c-intro)">
     <div class="wrap split">
       <div>
-        <p class="kicker"><i></i>A browser extension for Edge, Chrome and Firefox</p>
         <h1>How long has that tab been open?</h1>
         <p class="this">This one has been open for <span class="chip" id="here">0s</span>. TabTime tells you that for every tab, and how long you really spend on each site.</p>
         <div class="actions">
@@ -60,11 +60,10 @@
       <div>
         <div class="trailer" id="trailer">
           <button type="button" aria-label="Play the TabTime trailer, 45 seconds. It plays from YouTube.">
-            <img src="thumbnail.jpg" srcset="thumbnail-640.jpg 640w, thumbnail.jpg 1280w" sizes="(max-width: 920px) 100vw, 560px" alt="" width="1280" height="720">
+            <img src="thumbnail.jpg" srcset="thumbnail-640.jpg 640w, thumbnail.jpg 1280w" sizes="(max-width: 920px) 100vw, 700px" alt="" width="1280" height="720">
             <span class="play"><svg width="26" height="30" fill="#fff" aria-hidden="true"><use href="#play"/></svg></span>
           </button>
         </div>
-        <p class="demo-note">45 seconds. It plays from YouTube, which loads only when you press play.</p>
       </div>
     </div>
   </section>
@@ -194,11 +193,11 @@
       <h2>Add TabTime<br>to your browser.</h2>
       <p class="lead">Free, open source, and in seven languages: English, French, Arabic, Spanish, German, Italian and Brazilian Portuguese.</p>
       <div class="stores">
-        <div class="store" data-store="edge"><svg width="40" height="40" fill="#38bdf8" aria-hidden="true"><use href="#piece"/></svg><p><b>Microsoft Edge</b><span>Coming soon to Edge Add-ons</span></p></div>
-        <div class="store" data-store="chrome"><svg width="40" height="40" fill="#4ade80" aria-hidden="true"><use href="#piece"/></svg><p><b>Google Chrome</b><span>Coming soon to the Chrome Web Store</span></p></div>
-        <div class="store" data-store="firefox"><svg width="40" height="40" fill="#f97316" aria-hidden="true"><use href="#piece"/></svg><p><b>Mozilla Firefox</b><span>Coming soon to Firefox Add-ons</span></p></div>
+        <a class="store" href="https://to.ouss.es/tabtime/edge" target="_blank" rel="noopener"><svg width="40" height="40" fill="#38bdf8" aria-hidden="true"><use href="#piece"/></svg><p><b>Microsoft Edge</b><span>Get it from Edge Add-ons</span></p></a>
+        <a class="store" href="https://to.ouss.es/tabtime/chrome" target="_blank" rel="noopener"><svg width="40" height="40" fill="#4ade80" aria-hidden="true"><use href="#piece"/></svg><p><b>Google Chrome</b><span>Get it from the Chrome Web Store</span></p></a>
+        <a class="store" href="https://to.ouss.es/tabtime/firefox" target="_blank" rel="noopener"><svg width="40" height="40" fill="#f97316" aria-hidden="true"><use href="#piece"/></svg><p><b>Mozilla Firefox</b><span>Get it from Firefox Add-ons</span></p></a>
       </div>
-      <p class="source">Until then, you can build it from the source and load it yourself: <a href="https://github.com/eoussama/tabtime#installation">see how on GitHub</a>.</p>
+      <p class="source">TabTime is open source: <a href="https://to.ouss.es/tabtime/source" target="_blank" rel="noopener">read its code</a>, or build it yourself.</p>
 
       <div class="recap panel">
         <h3>Your visit to this page so far</h3>
@@ -210,8 +209,8 @@
         <h2>Free, with no ads and no account.</h2>
         <p>TabTime is made by one person, in the open. If it saves you from a 19-day-old tab, you can leave a tip to support it.</p>
         <div class="actions">
-          <a class="btn primary" href="https://to.ouss.es/tip">Leave a tip</a>
-          <a class="btn ghost" href="https://github.com/eoussama/tabtime">Star it on GitHub</a>
+          <a class="btn primary" href="https://to.ouss.es/tip" target="_blank" rel="noopener">Leave a tip</a>
+          <a class="btn ghost" href="https://to.ouss.es/tabtime/source" target="_blank" rel="noopener">Star it on GitHub</a>
         </div>
       </div>
     </div>
@@ -220,15 +219,19 @@
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#intro"><img src="logo.svg" alt="" width="28" height="28">TabTime</a>
-    <nav aria-label="Links">
-      <a href="privacy/">Privacy policy</a>
-      <a href="https://github.com/eoussama/tabtime">Source code</a>
-      <a href="https://github.com/eoussama/tabtime/issues">Report a problem</a>
-      <a href="https://github.com/eoussama/tabtime/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://to.ouss.es/tip">Leave a tip</a>
-    </nav>
-    <p>Made by Oussama Essamadi. MIT License. Fonts: Inter and Inter Tight, under the <a href="fonts/OFL.txt">SIL Open Font License</a>.</p>
+    <div class="foot-main">
+      <div>
+        <a class="brand" href="#intro"><img src="logo.svg" alt="" width="28" height="28">TabTime</a>
+        <p class="foot-small">By Oussama Essamadi · MIT License</p>
+      </div>
+      <nav aria-label="Links">
+        <a href="privacy/">Privacy policy</a>
+        <a href="https://to.ouss.es/tabtime/source" target="_blank" rel="noopener">Source code</a>
+        <a href="https://github.com/eoussama/tabtime/issues" target="_blank" rel="noopener">Report a problem</a>
+        <a href="https://github.com/eoussama/tabtime/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://to.ouss.es/tip" target="_blank" rel="noopener">Leave a tip</a>
+      </nav>
+    </div>
   </div>
 </footer>
 

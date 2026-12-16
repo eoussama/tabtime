@@ -73,7 +73,8 @@
 
   // ---------- This tab, and the sections as tabs ----------
   const tabs = new Map($$(".tab").map(t => [t.dataset.for, t]));
-  const firstSeen = { intro: 0 };
+  // Sections reached so far; their tabs open, like a new tab, the first time.
+  const opened = new Set(["intro"]);
   // The visit's timeline: stretches of time, each with the section in front.
   const visit = [];
   let active = "intro";
@@ -102,11 +103,16 @@
     }
     close();
     active = id;
-    firstSeen[id] ??= now();
+    if (!opened.has(id)) {
+      opened.add(id);
+      tabs.get(id).classList.add("opened");
+    }
     for (const [key, tab] of tabs) {
       tab.setAttribute("aria-current", String(key === id));
     }
     $("#hash").textContent = id === "intro" ? "" : `/#${id}`;
+    // The tab shows its count right away, not at the next second.
+    tick();
   }
 
   document.addEventListener("visibilitychange", () => {
@@ -136,6 +142,8 @@
 
     return [id, li];
   }));
+
+  tabs.get("intro").classList.add("opened");
 
   function drawVisit(live) {
     const strip = $("#visit");
@@ -182,6 +190,8 @@
     if (order.some(([id], i) => list.children[i] !== recap.get(id))) {
       list.prepend(...order.map(([id]) => recap.get(id)));
     }
+
+    return totals;
   }
 
   // ---------- The popup demo ----------
@@ -241,11 +251,11 @@
   };
   const ageOf = r => r.age + now() - started;
 
-  function rowHtml(r) {
+  function rowHtml(r, i) {
     const a = ageOf(r);
     const tags = (r.current ? "<span class=\"tag cur\">Current</span>" : "") + (r.kept ? "<span class=\"tag\">Kept</span>" : "") + (r.pinned ? "<span class=\"tag\">Pinned</span>" : "");
 
-    return `<li data-id="${r.id}"><span class="f" style="background:${r.c}">${r.l}</span><span class="t"><b>${r.t}</b><span>${r.u}${tags}</span></span><span class="age ${ageLevel(a)}">${fmt(a)}</span></li>`;
+    return `<li data-id="${r.id}" style="--i:${i}"><span class="f" style="background:${r.c}">${r.l}</span><span class="t"><b>${r.t}</b><span>${r.u}${tags}</span></span><span class="age ${ageLevel(a)}">${fmt(a)}</span></li>`;
   }
 
   function renderDemo() {
@@ -261,11 +271,41 @@
       b.hidden = key !== "all" && n === 0;
       b.setAttribute("aria-pressed", String(key === filter));
     }
-    $("#rows").innerHTML = list.length ? list.map(rowHtml).join("") : "<li class=\"muted\">Nothing here right now.</li>";
+    $("#rows").innerHTML = list.length ? list.map((r, i) => rowHtml(r, i)).join("") : "<li class=\"muted\">Nothing here right now.</li>";
     $("#bulk").classList.toggle("on", targets.length > 0);
     if (targets.length) {
       $("#bulk-text").textContent = bulk.note;
       $("#bulk-do").textContent = armed ? "Click again to close" : bulk.label(targets.length);
+    }
+  }
+
+  // Changes the demo with motion: the popup eases to its new height, the rows that stay glide
+  // to their new place, and the new ones slide in.
+  function animateDemo(update) {
+    const box = $(".popup");
+    const before = box.getBoundingClientRect().height;
+    const tops = new Map($$("#rows li[data-id]").map(li => [li.dataset.id, li.getBoundingClientRect().top]));
+    const ease = { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" };
+
+    update();
+    if (reduced) {
+      return;
+    }
+    for (const li of $$("#rows li[data-id]")) {
+      const top = tops.get(li.dataset.id);
+
+      if (top === undefined) {
+        li.classList.add("new");
+      }
+      else if (top !== li.getBoundingClientRect().top) {
+        li.animate([{ transform: `translateY(${top - li.getBoundingClientRect().top}px)` }, { transform: "none" }], ease);
+      }
+    }
+
+    const after = box.getBoundingClientRect().height;
+
+    if (after !== before) {
+      box.animate([{ height: `${before}px` }, { height: `${after}px` }], ease);
     }
   }
 
@@ -289,16 +329,16 @@
     }
     filter = b.dataset.filter;
     armed = false;
-    renderDemo();
+    animateDemo(renderDemo);
   });
   $("#sort").addEventListener("change", (e) => {
     sort = e.target.value;
-    renderDemo();
+    animateDemo(renderDemo);
   });
   $("#bulk-do").addEventListener("click", () => {
     if (!armed) {
       armed = true;
-      renderDemo();
+      animateDemo(renderDemo);
 
       return;
     }
@@ -317,7 +357,7 @@
       }
       $("#toast-text").textContent = `Closed ${count(targets.length, "tab", "tabs")}`;
       $("#toast").hidden = false;
-      renderDemo();
+      animateDemo(renderDemo);
     }, reduced ? 0 : 280);
   });
   $("#undo").addEventListener("click", () => {
@@ -326,9 +366,10 @@
     }
     undo = null;
     $("#toast").hidden = true;
-    renderDemo();
+    animateDemo(renderDemo);
   });
   renderDemo();
+  $$("#rows li").forEach(li => li.classList.add("new"));
 
   // ---------- Once a second ----------
   function tick() {
@@ -342,10 +383,12 @@
     }
     setText($("#here"), age);
     setText($("#badge"), age);
+    // Each tab counts only while its section is in front, as TabTime counts time on a site.
+    const totals = drawVisit(t - since);
+
     for (const [id, tab] of tabs) {
-      setText(tab.querySelector(".age"), id in firstSeen ? fmt(t - firstSeen[id]) : "new");
+      setText(tab.querySelector(".age"), opened.has(id) ? fmt(totals.get(id) || 0) : "new");
     }
-    drawVisit(t - since);
     drawAges();
   }
 
@@ -359,7 +402,7 @@
   const today = new Date();
   const cells = [];
 
-  $("#day").innerHTML = DAY_PARTS.map(([w, s]) => `<span style="flex-grow:${w};background:${s === null ? "transparent" : SITES[s][1]}"></span>`).join("");
+  $("#day").innerHTML = DAY_PARTS.map(([w, s], i) => `<span style="--i:${i};flex-grow:${w};background:${s === null ? "transparent" : SITES[s][1]}"></span>`).join("");
   $("#legend").innerHTML = SITES.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
 
   // 53 weeks, ending today, starting on a Sunday.
@@ -509,6 +552,65 @@
     $("#trailer").scrollIntoView({ block: "center" });
     play();
   });
+
+  // ---------- The main button goes to this browser's store ----------
+  // Its store, and its name when it is sure of it. Other Chromium browsers install from the Chrome Web Store;
+  // anything else keeps the link to the install section, as without JavaScript.
+  function storeFor() {
+    const ua = navigator.userAgent;
+    const brands = navigator.userAgentData?.brands?.map(b => b.brand) ?? [];
+
+    if (/Firefox\//.test(ua)) {
+      return ["firefox", "Firefox"];
+    }
+    if (/Edg\//.test(ua)) {
+      return ["edge", "Edge"];
+    }
+    if (brands.includes("Google Chrome")) {
+      return ["chrome", "Chrome"];
+    }
+    if (brands.includes("Chromium") || /Chrome\//.test(ua)) {
+      return ["chrome", null];
+    }
+
+    return null;
+  }
+
+  const store = storeFor();
+
+  if (store) {
+    const [id, name] = store;
+    const add = $(".hero .btn.primary");
+
+    add.href = `https://to.ouss.es/tabtime/${id}`;
+    add.target = "_blank";
+    add.rel = "noopener";
+    if (name) {
+      add.textContent = `Add TabTime to ${name}`;
+    }
+  }
+
+  // ---------- Things rise into view as they're reached ----------
+  const REVEAL = ".kicker, h2, .this, .lead, .actions, .trailer, .list > div, .popup, .panel, .day, .claims p, .store, .source, .support";
+  const revealer = new IntersectionObserver((entries) => {
+    let n = 0;
+
+    // What comes into view together comes in one after another.
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        e.target.style.setProperty("--i", n++);
+        e.target.classList.add("in");
+        revealer.unobserve(e.target);
+      }
+    }
+  }, { threshold: 0.12 });
+  const headline = $(".hero h1");
+
+  $$(`main :is(${REVEAL})`).forEach((el) => {
+    el.dataset.reveal = "";
+    revealer.observe(el);
+  });
+  headline.innerHTML = headline.textContent.split(" ").map((w, i) => `<span class="word" style="--i:${i}">${w}</span>`).join(" ");
 
   // ---------- The field of tiles behind everything ----------
   // Two layers that move slower than the page. Each is drawn once, a row of tiles taller than the screen,
