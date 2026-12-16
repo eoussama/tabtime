@@ -32,16 +32,17 @@ The dev command opens a browser with the extension loaded and reloads it when yo
 ```text
 src/
 ├─ entrypoints/
-│  ├─ background.ts       Starts the tracker
+│  ├─ background.ts       Starts the background services
 │  ├─ popup/              The popup, in Svelte
-│  └─ options/            The extension options page, reusing the popup's settings
+│  └─ options/            The full settings page, reusing the popup's settings
 └─ lib/
    ├─ components/ui/      UI components from shadcn-svelte
    ├─ constants/          Shared constants
    ├─ helpers/            Pure functions, covered by unit tests
    ├─ i18n/               Languages and their messages
-   ├─ services/           Code that talks to the browser APIs
-   ├─ state/              Settings shared by the popup and the options page
+   ├─ services/           Code that talks to the browser APIs: the tab tracker, time on sites,
+   │                      the toolbar button, limits and reminders, sleep, shortcuts and backups
+   ├─ state/              Settings as the popup and the options page see them
    ├─ styles/             The theme
    ├─ types/              Shared types
    └─ utils.ts            The cn helper the UI components use
@@ -56,7 +57,9 @@ assets/                   Logo sources
 
 - **Keep it fast.** The popup reads storage directly and renders in one pass. Avoid round trips to the background, network requests and heavy dependencies.
 - **Keep logic pure.** Put decisions in `src/lib/helpers/` and keep `src/lib/services/` as thin wrappers around browser APIs, so the logic can be tested without a browser.
-- **Serialize storage writes.** The background reads, changes and writes storage in a single queue. New background handlers must go through it.
+- **Serialize storage writes.** The background reads, changes and writes storage in a single queue, `run()` in `src/lib/services/background.service.ts`. New background handlers must go through it.
+- **Read settings from storage.** Settings live in extension storage so the background can read them; the background reads them through `getSettings()`, which keeps them until they change.
+- **Check what comes from outside.** Messages to the background and backup files are read with the `parse*` helpers, which keep only valid values.
 - **Support every browser.** Test changes on Edge, Chrome and Firefox when they touch browser APIs.
 - **Write logical styles.** Use `ps`/`pe`, `ms`/`me`, `start`/`end` and `text-start` rather than left and right, so the layout mirrors in Arabic.
 - **Follow the conventions.** Name files `*.helper.ts`, `*.service.ts`, `*.type.ts` and `*.constant.ts`, prefix types with `T`, and document exports with JSDoc.
@@ -78,12 +81,12 @@ The theme lives in `src/entrypoints/popup/app.css`: the shadcn-svelte neutral pa
 A few components were changed after adding them. Keep these changes when updating a component:
 
 - `button`, `badge`, `tabs-list` and `toggle` import `tailwind-variants/lite`, which leaves out a second copy of tailwind-merge (`cn` already merges classes).
-- `select-item` uses a pointer cursor.
+- `select-item`, the `dropdown-menu` items and `switch` use a pointer cursor.
 - Left and right classes are replaced with logical ones (`ps`/`pe`, `rounded-s`/`rounded-e`, `start`/`end`), so the components mirror in Arabic.
 
 ### Tests
 
-- **Unit tests** live in `test/unit/` and run with [Vitest](https://vitest.dev). WXT's plugin replaces the extension API with an in-memory fake browser, reset before every test, so the background and the services are tested without a browser. Parts the fake browser lacks, such as `sessions` and `tabs.onReplaced`, are mocked in the tests.
+- **Unit tests** live in `test/unit/` and run with [Vitest](https://vitest.dev). WXT's plugin replaces the extension API with an in-memory fake browser, reset before every test, so the background and the services are tested without a browser. Parts the fake browser lacks, such as `sessions`, `idle`, `commands` and `tabs.onReplaced`, are mocked in the tests.
 - **Coverage** must stay at 100% of lines, branches, functions and statements for everything except the vendored components in `src/lib/components/` and the `main.ts` files that only mount the interface. `pnpm test:coverage` fails below that.
 - **End-to-end tests** live in `test/e2e/` and run with [Playwright](https://playwright.dev) against the built extension in `.output/chrome-mv3`, so build first. They open real tabs on a small local server and drive the popup. They use Playwright's Chromium (`pnpm exec playwright install chromium`); set `E2E_CHANNEL=msedge` to use an installed Edge instead.
 
