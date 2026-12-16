@@ -36,7 +36,7 @@ a { color: inherit; }
 :focus-visible { outline: 2.5px solid var(--green); outline-offset: 3px; border-radius: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wrap { width: min(var(--wrap), 100% - 2 * var(--gutter)); margin-inline: auto; }
-.field { position: fixed; left: 0; top: 0; width: 100%; z-index: -1; pointer-events: none; will-change: transform; }
+.field { position: fixed; left: 0; top: 0; z-index: -1; pointer-events: none; will-change: transform; }
 h1, h2, h3 { font-family: var(--display); letter-spacing: -0.035em; line-height: 1.02; margin: 0; }
 p { margin: 0; }
 .g { color: var(--green); }
@@ -119,8 +119,9 @@ h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .rows .t > span { display: block; color: #a1a1aa; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rows .tag { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: #27272a; color: #d4d4d8; font-size: 11px; font-weight: 600; }
 .rows .tag.cur { background: rgba(74, 222, 128, .14); color: #86efac; }
-/* The extension's age colors: gray under a day, blue for days, amber for weeks. */
+/* The extension's age colors: muted under an hour, then plain, blue for days and amber for weeks. */
 .rows .age { flex: none; padding: 4px 9px; border-radius: 9px; background: #27272a; color: #e4e4e7; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rows .age.fresh { color: #a1a1aa; }
 .rows .age.days { background: rgba(56, 189, 248, .15); color: #7dd3fc; }
 .rows .age.weeks { background: rgba(245, 158, 11, .16); color: #fcd34d; }
 .toast { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 18px 16px; padding: 10px 14px; border-radius: 12px; background: #fafafa; color: #0a0a0a; font-size: 13px; font-weight: 600; }

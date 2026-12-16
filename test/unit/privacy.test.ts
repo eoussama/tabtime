@@ -8,41 +8,45 @@ import { describe, expect, it } from "vitest";
 // and the stores link to the page, so both must say the same thing.
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), "utf8");
 const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
+// The one section only the website has: it is about the website, not the extension.
+const SITE_ONLY = "This website";
 
-/** Each paragraph and list item of the policy, as plain text. */
+/** Each heading, paragraph and list item of the policy, as plain text. Headings compare without case. */
 function markdownBlocks(markdown: string): string[] {
   return markdown
     .split("\n")
-    .filter(line => line.trim() && !line.startsWith("#"))
-    .map(line => squash(line
-      .replace(/^- /, "")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/\*\*|`/g, "")));
+    .filter(line => line.trim())
+    .map((line) => {
+      const heading = /^#+ /.test(line);
+      const text = squash(line
+        .replace(/^#+ |^- /, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*|`/g, ""));
+
+      return heading ? `# ${text.toLowerCase()}` : text;
+    });
 }
 
-/** The page's text, without its markup. */
-function pageText(html: string): string {
-  const body = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+/** The same blocks from the page, without markup, leaving out the website's own section. */
+function pageBlocks(html: string): string[] {
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  const blocks = [...main.matchAll(/<(h1|h2|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(([, tag, inner]) => {
+    const text = squash(inner
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">"));
 
-  // Inline tags sit inside sentences and go without a trace; the others end a block.
-  return squash(body
-    .replace(/<\/?(?:a|code|strong|b|em|span)\b[^>]*>/g, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">"));
+    return tag.startsWith("h") ? `# ${text.toLowerCase()}` : text;
+  });
+  const from = blocks.indexOf(`# ${SITE_ONLY.toLowerCase()}`);
+  const to = blocks.findIndex((block, i) => i > from && block.startsWith("# "));
+
+  return from < 0 ? blocks : [...blocks.slice(0, from), ...blocks.slice(to)];
 }
 
 describe("privacy policy", () => {
-  it("says on the website everything PRIVACY.md says, in the same order", () => {
-    const page = pageText(read("site/privacy/index.html"));
-    let from = 0;
-
-    for (const block of markdownBlocks(read("PRIVACY.md"))) {
-      const at = page.indexOf(block, from);
-
-      expect(at, `missing or out of order on the website: "${block}"`).toBeGreaterThanOrEqual(0);
-      from = at + block.length;
-    }
+  it("says on the website exactly what PRIVACY.md says, in the same order", () => {
+    expect(pageBlocks(read("site/privacy/index.html"))).toEqual(markdownBlocks(read("PRIVACY.md")));
   });
 });

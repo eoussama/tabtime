@@ -50,11 +50,14 @@
   }
 
   function ageLevel(sec) {
-    if (sec >= WEEK) {
-      return "weeks";
+    if (sec < HOUR) {
+      return "fresh";
+    }
+    if (sec < DAY) {
+      return "hours";
     }
 
-    return sec >= DAY ? "days" : "";
+    return sec < WEEK ? "days" : "weeks";
   }
 
   // A small, steady hash, so the sample data and the tiles look the same on every visit.
@@ -111,23 +114,14 @@
     hidden = document.hidden;
   });
 
-  // The section taking most of the screen is the one in front.
-  const seen = new Map();
+  // The section crossing the middle of the screen is the one in front, however tall it is.
   const io = new IntersectionObserver((entries) => {
-    let best = active;
-    let most = -1;
-
     for (const e of entries) {
-      seen.set(e.target.id, e.intersectionRect.height);
-    }
-    for (const [id, v] of seen) {
-      if (v > most) {
-        most = v;
-        best = id;
+      if (e.isIntersecting) {
+        setActive(e.target.id);
       }
     }
-    setActive(best);
-  }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
+  }, { rootMargin: "-50% 0px -50% 0px" });
 
   $$("main section").forEach(s => io.observe(s));
 
@@ -155,17 +149,16 @@
       parts.push({ id: active, d: live });
     }
 
-    // The timeline under the address bar: only the newest stretch grows.
+    // The timeline under the address bar, one span per stretch.
     while (strip.children.length < parts.length) {
       const span = document.createElement("span");
 
       span.style.background = `var(--c-${parts[strip.children.length].id})`;
       strip.append(span);
     }
-    strip.lastChild.style.flexGrow = parts.at(-1).d;
-    if (parts.length > 1) {
-      strip.children[parts.length - 2].style.flexGrow = parts.at(-2).d;
-    }
+    parts.forEach((p, i) => {
+      strip.children[i].style.flexGrow = p.d;
+    });
 
     // The recap: time in front per section, from the same timeline.
     const totals = new Map();
@@ -225,16 +218,23 @@
     kept: r => r.kept,
     pinned: r => r.pinned,
   };
+
+  // Like the extension: of each page's copies, a kept one stays, else the current one, else the oldest.
+  function keeperOf(page) {
+    const group = open.filter(r => r.page === page);
+
+    return group.find(r => r.kept) ?? group.find(r => r.current) ?? group.reduce((a, b) => (b.age > a.age ? b : a));
+  }
+  const closable = r => !r.kept && !r.pinned && !r.current;
   // The filters with a button that closes their tabs: which ones, what it says, and the note beside it.
-  // Like the extension, it never closes kept, pinned or current tabs, and the oldest copy of a page stays.
   const BULK = {
     forgotten: {
-      targets: () => open.filter(r => FILTERS.forgotten(r) && !r.kept && !r.pinned && !r.current),
+      targets: () => open.filter(r => FILTERS.forgotten(r) && closable(r)),
       label: n => `Close ${count(n, "tab", "tabs")}`,
       note: "Kept, pinned and current tabs stay open.",
     },
     duplicates: {
-      targets: () => open.filter(r => copies(r) && open.some(o => o.page === r.page && o.age > r.age)),
+      targets: () => open.filter(r => copies(r) && closable(r) && keeperOf(r.page) !== r),
       label: n => `Close ${count(n, "extra copy", "extra copies")}`,
       note: "The oldest copy of each page stays open.",
     },
@@ -405,6 +405,7 @@
   let spent = 0;
   let playing = false;
   let timer = null;
+  let restart = null;
   const meterMax = () => Math.max(45, limit * 1.5);
 
   function drawLimit() {
@@ -421,6 +422,7 @@
 
   function run() {
     clearInterval(timer);
+    clearTimeout(restart);
     spent = reduced ? limit : Math.max(0, limit - 8);
     drawLimit();
     if (reduced) {
@@ -434,7 +436,7 @@
       drawLimit();
       if (spent >= limit) {
         clearInterval(timer);
-        setTimeout(() => playing && run(), 4500);
+        restart = setTimeout(() => playing && run(), 4500);
       }
     }, 220);
   }
@@ -520,11 +522,13 @@
   const pending = new Set();
   let width = 0;
   let height = 0;
+  let dpr = 1;
 
   function paint(layer, row) {
     const { ctx, pitch, alpha, seed } = layer;
 
     layer.row = row;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height + pitch);
     ctx.fillStyle = green;
     for (let i = 0; i * pitch < width + pitch; i++) {
@@ -555,17 +559,20 @@
 
   // Sized once to the largest the screen gets, so the mobile address bar showing and hiding doesn't resize it.
   function size() {
-    const w = innerWidth;
+    const w = document.documentElement.clientWidth;
     const h = Math.max(height, innerHeight, screen.height);
+    const ratio = Math.min(2, devicePixelRatio || 1);
 
-    if (w === width && h === height) {
+    if (w === width && h === height && ratio === dpr) {
       return;
     }
     width = w;
     height = h;
+    dpr = ratio;
     for (const layer of layers) {
-      layer.canvas.width = width;
-      layer.canvas.height = height + layer.pitch;
+      layer.canvas.width = Math.round(width * dpr);
+      layer.canvas.height = Math.round((height + layer.pitch) * dpr);
+      layer.canvas.style.width = `${width}px`;
       layer.canvas.style.height = `${height + layer.pitch}px`;
       layer.row = null;
     }
