@@ -30,7 +30,7 @@ function markdownBlocks(markdown: string): string[] {
 /** The same blocks from the page, without markup, leaving out the website's own section. */
 function pageBlocks(html: string): string[] {
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-  const blocks = [...main.matchAll(/<(h1|h2|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(([, tag, inner]) => {
+  const blocks = [...main.matchAll(/<(h1|h2|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(([, tag = "", inner = ""]) => {
     const text = squash(inner
       .replace(/<[^>]+>/g, "")
       .replace(/&amp;/g, "&")
