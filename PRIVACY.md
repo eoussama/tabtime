@@ -45,4 +45,4 @@ Activity older than a year is deleted automatically, timelines after the number 
 
 ## Contact
 
-Questions about this policy can be sent to hi@ouss.es or asked in the [issue tracker](https://github.com/eoussama/tabtime/issues).
+Questions about this policy can be sent to [hi@ouss.es](https://to.ouss.es/mail) or asked in the [issue tracker](https://github.com/eoussama/tabtime/issues).
